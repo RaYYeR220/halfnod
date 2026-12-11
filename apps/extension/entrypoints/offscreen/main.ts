@@ -7,7 +7,7 @@ import { toBackground } from '../../src/shared/store';
 /**
  * Owns the phone link (the WebRTC peer and its signaling). It lives in an offscreen document so the link
  * survives page loads and the service worker going to sleep. Only chrome.runtime is available here:
- * settings arrive from the background, and presses and status go back to it.
+ * settings arrive from the background, and presses, goals and status go back to it.
  */
 let host: Host | null = null;
 let running = '';
@@ -34,6 +34,8 @@ function start(room: string, base: string): void {
     room,
     onStatus: reportStatus,
     onPress: (p) => send({ type: 'press', tPress: p.tPress, src: 'phone', lagMs: Math.round(p.lagMs) }),
+    // Said on the phone: goes to the tab in front, like a press.
+    onGoal: (text) => send({ type: 'goal', text, src: 'voice' }),
   });
 }
 

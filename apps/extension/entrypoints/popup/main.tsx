@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { GOAL_MAX_CHARS, cleanGoalText } from 'web/rtc';
 import { browser } from 'wxt/browser';
 import '../../src/pages/page.css';
 import './popup.css';
@@ -13,6 +14,8 @@ function Popup() {
   const [status, setStatus] = useState<ContentStatus | null | undefined>(undefined);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [busy, setBusy] = useState(false);
+  const [goal, setGoal] = useState('');
+  const [goalNote, setGoalNote] = useState('');
 
   useEffect(() => {
     void (async () => {
@@ -23,9 +26,34 @@ function Popup() {
         return;
       }
       setTabId(tab.id);
-      setStatus(await toTab(tab.id, { type: 'status' }));
+      const st = await toTab(tab.id, { type: 'status' });
+      setStatus(st);
+      setGoal(st?.goal ?? '');
     })();
   }, []);
+
+  /** A helper or caregiver enters the goal for the person; the page ranks with it at once. */
+  const applyGoal = async (e: Event) => {
+    e.preventDefault();
+    const text = cleanGoalText(goal);
+    if (tabId === null || text === null) return;
+    setBusy(true);
+    await toBackground({ type: 'goal', text, src: 'popup', tabId });
+    setStatus(await toTab(tabId, { type: 'status' }));
+    setGoal(text);
+    setGoalNote('Goal set for this tab.');
+    setBusy(false);
+  };
+
+  const clearGoal = async () => {
+    if (tabId === null) return;
+    setBusy(true);
+    await toBackground({ type: 'goal', text: null, src: 'popup', tabId });
+    setStatus(await toTab(tabId, { type: 'status' }));
+    setGoal('');
+    setGoalNote('Goal cleared.');
+    setBusy(false);
+  };
 
   const toggle = async () => {
     if (tabId === null) return;
@@ -48,6 +76,33 @@ function Popup() {
         {status?.active ? 'Turn off' : 'Turn on'}
       </button>
       <p class="muted">Shortcut: Alt+Shift+H. Press Space to select, hold it to go back.</p>
+
+      <form class="goal-form" onSubmit={applyGoal}>
+        <label class="field">
+          <span>Goal for this tab</span>
+          <input
+            type="text"
+            value={goal}
+            maxLength={GOAL_MAX_CHARS}
+            placeholder="reserve a table in Paris for 2"
+            disabled={unavailable || status === undefined}
+            onInput={(e) => setGoal(e.currentTarget.value)}
+          />
+        </label>
+        <div class="row">
+          <button type="submit" class="primary" disabled={unavailable || status === undefined || busy || cleanGoalText(goal) === null}>
+            Use
+          </button>
+          {status?.goal ? (
+            <button type="button" onClick={clearGoal} disabled={busy}>
+              Clear goal
+            </button>
+          ) : null}
+        </div>
+        <p class="muted goal-note" role="status">
+          {goalNote || 'For a helper: what the person wants to do here. Only where it came from is logged, never the text.'}
+        </p>
+      </form>
 
       <fieldset>
         <legend>Scanning</legend>

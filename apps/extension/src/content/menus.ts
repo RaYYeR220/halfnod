@@ -35,11 +35,13 @@ export const ITEM = Object.freeze({
   chipsCancel: 'chips:cancel',
   kbDelete: 'kb:delete',
   kbCancel: 'kb:cancel',
+  goalPhone: 'goal:phone',
   goalType: 'goal:type',
   goalClear: 'goal:clear',
   goalCancel: 'goal:cancel',
   taskStart: 'task:start',
   taskStop: 'task:stop',
+  taskGiveUp: 'task:give-up',
 } as const);
 
 export const DECK_SIZE = 3;
@@ -424,13 +426,30 @@ export function keyboardItems(words: string[]): ScanItem[] {
   return [...comps, ...rows, { id: ITEM.kbDelete, kind: 'command', label: 'Delete' }, { id: ITEM.kbCancel, kind: 'command', label: 'Cancel' }];
 }
 
-export function goalMenuItems(suggestions: string[], hasGoal: boolean, taskRunning: boolean): ScanItem[] {
-  const items: ScanItem[] = dedupe(suggestions)
-    .slice(0, 6)
-    .map((goal, i) => ({ id: `goal:s${i}`, kind: 'chip', label: goal, payload: { goal } }));
-  items.push({ id: ITEM.goalType, kind: 'command', label: 'Type a goal…' });
-  if (hasGoal) items.push({ id: ITEM.goalClear, kind: 'command', label: 'Clear goal' });
-  items.push(taskRunning ? { id: ITEM.taskStop, kind: 'command', label: 'Finish task' } : { id: ITEM.taskStart, kind: 'command', label: 'Start task' });
+export interface GoalMenuState {
+  /** A phone is paired: the goal can be said on it. */
+  phone: boolean;
+  hasGoal: boolean;
+  taskRunning: boolean;
+}
+
+/** The goal menu: say it on the phone (when one is paired), type it, clear it; the task timer; Cancel. */
+export function goalMenuItems(st: GoalMenuState): ScanItem[] {
+  const items: ScanItem[] = [];
+  if (st.phone) items.push({ id: ITEM.goalPhone, kind: 'command', label: 'Say it on your phone' });
+  items.push({ id: ITEM.goalType, kind: 'command', label: 'Type it' });
+  if (st.hasGoal) items.push({ id: ITEM.goalClear, kind: 'command', label: 'Clear goal' });
+  if (st.taskRunning) {
+    items.push({ id: ITEM.taskStop, kind: 'command', label: 'Finish task' }, { id: ITEM.taskGiveUp, kind: 'command', label: 'Give up task' });
+  } else items.push({ id: ITEM.taskStart, kind: 'command', label: 'Start task' });
   items.push({ id: ITEM.goalCancel, kind: 'command', label: 'Cancel' });
   return items;
+}
+
+/** While waiting for the goal from the phone: type it here instead, or stop waiting. */
+export function listenItems(): ScanItem[] {
+  return [
+    { id: ITEM.goalType, kind: 'command', label: 'Type it instead' },
+    { id: ITEM.goalCancel, kind: 'command', label: 'Cancel' },
+  ];
 }

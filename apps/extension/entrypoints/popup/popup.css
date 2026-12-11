@@ -13,3 +13,16 @@
 .popup fieldset {
   margin-bottom: 12px;
 }
+
+.popup .goal-form {
+  margin-bottom: 12px;
+}
+
+.popup .goal-form .row {
+  margin-top: 8px;
+}
+
+.popup .goal-note {
+  margin: 8px 0 0;
+  font-size: 16px;
+}

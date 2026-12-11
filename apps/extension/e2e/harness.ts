@@ -162,3 +162,17 @@ export async function waitForFirstLeaf(page: Page, pattern: RegExp, timeout = 15
     { timeout },
   );
 }
+
+/** Sets a tab's goal through the background, as the popup does. */
+export async function setGoalFromPopup(context: BrowserContext, worker: Worker, urlPattern: string, text: string | null): Promise<void> {
+  const helper = await context.newPage();
+  await helper.goto(`chrome-extension://${new URL(worker.url()).host}/options.html`);
+  await helper.evaluate(
+    async ({ urlPattern, text }) => {
+      const [tab] = await chrome.tabs.query({ url: urlPattern });
+      return chrome.runtime.sendMessage({ type: 'goal', text, src: 'popup', tabId: tab?.id });
+    },
+    { urlPattern, text },
+  );
+  await helper.close();
+}

@@ -1,8 +1,18 @@
-import { pairingUrl, randomId } from 'web/rtc';
+import { cleanGoalText, pairingUrl, randomId } from 'web/rtc';
 import { browser, type Browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { appendEvents, LOG_KEY, type LogEvent } from '../src/shared/log';
-import { EMPTY_TAB, type BgReplies, type BgRequest, type PressSource, type RankBody, type RankReply, type TabState } from '../src/shared/messages';
+import {
+  EMPTY_TAB,
+  GOAL_SOURCES,
+  type BgReplies,
+  type BgRequest,
+  type GoalSource,
+  type PressSource,
+  type RankBody,
+  type RankReply,
+  type TabState,
+} from '../src/shared/messages';
 import { nextLink, normalizePhoneStatus, PHONE_KEY, PHONE_OFF, type OffscreenRequest, type PhoneLink, type PhoneStatus } from '../src/shared/phone';
 import { readRanking } from '../src/shared/predict';
 import { isExcluded, type Settings } from '../src/shared/settings';
@@ -217,6 +227,32 @@ async function phonePress(tPress: number, src: PressSource | undefined, lagMs: n
   return { delivered: false };
 }
 
+/**
+ * A goal for a tab: the page ranks again with it at once. A goal said on the phone goes to the tab in
+ * front and turns Halfnod on there, as a phone press does. A tab without the content script (a browser
+ * page, or one still loading) keeps the goal for when it is ready.
+ */
+async function setTabGoal(raw: string | null, src: GoalSource, tabId: number | undefined): Promise<BgReplies['goal']> {
+  const text = raw === null ? null : cleanGoalText(raw);
+  if (raw !== null && text === null) return { delivered: false };
+  const source: GoalSource = GOAL_SOURCES.includes(src) ? src : 'popup';
+  const id = tabId ?? (await activeTabId());
+  if (id === undefined) return { delivered: false };
+  const reply = await toTab(id, { type: 'goal', text, src: source });
+  if (!reply) {
+    await updateTab(id, { goal: text, goalSource: text ? source : null });
+    return { delivered: false };
+  }
+  if (!reply.active && source === 'voice' && text) {
+    const status = await toTab(id, { type: 'set-active', active: true });
+    if (status?.active) {
+      await updateTab(id, { active: true });
+      return { delivered: true, activated: true };
+    }
+  }
+  return { delivered: true };
+}
+
 async function fontBase64(weight: number): Promise<string | null> {
   const w = weight >= 600 ? 700 : 400;
   try {
@@ -252,6 +288,8 @@ async function handle(msg: BgRequest, tabId: number | undefined, url: string | u
     case 'press':
       // Switch presses from outside the page (the phone switch) go to the active tab.
       return phonePress(msg.tPress, msg.src, msg.lagMs);
+    case 'goal':
+      return setTabGoal(typeof msg.text === 'string' ? msg.text : null, msg.src, msg.tabId);
     case 'font': {
       const base64 = await fontBase64(msg.weight);
       return base64 ? { base64 } : null;
@@ -265,6 +303,8 @@ async function handle(msg: BgRequest, tabId: number | undefined, url: string | u
       const s = await loadSettings();
       return s.phoneRoom ? { room: s.phoneRoom, base: s.apiBase } : null;
     }
+    case 'phone-link':
+      return (await readPhone()).link;
     case 'phone-status': {
       // A stopped host that is no longer paired is simply off.
       const s = await loadSettings();

@@ -7,6 +7,7 @@ import {
   litText,
   panelText,
   pressWhenLit,
+  setGoalFromPopup,
   setSettings,
   test,
   waitForCard,
@@ -55,6 +56,29 @@ test('the deck UI is still there for comparison sessions', async ({ page, server
   expect(await panelText(page)).toContain('Something else');
   await pressWhenLit(page, /^Click "Add to cart"$/);
   await expect(page.locator('#cart')).toHaveText('Cart (1)');
+});
+
+test('a confident value card types the value from the goal in one press', async ({ page, server, context, worker }) => {
+  server.favour = /search restaurants/i;
+  await page.goto(`${server.url}/restaurants.html`);
+  await activate(page);
+  await setGoalFromPopup(context, worker, '*://127.0.0.1/*restaurants.html', 'restaurants in Paris');
+  await page.bringToFront();
+  await expect.poll(() => panelText(page)).toContain('Goal: restaurants in Paris');
+
+  const CARD = /^Type "Paris" into Search restaurants$/;
+  await waitForItem(page, CARD);
+  // The value card sits above the page tree.
+  expect(await page.evaluate(() => document.querySelector('halfnod-overlay')?.shadowRoot?.querySelector<HTMLElement>('.hn-panel .hn-item')?.dataset.kind)).toBe('value');
+  await pressWhenLit(page, CARD);
+  await expect(page.locator('#q')).toHaveValue('Paris');
+  // The model was asked with the goal.
+  expect(server.requests.some((r) => r.goal === 'restaurants in Paris')).toBe(true);
+  // Without the goal there is nothing to be confident about typing: no card.
+  await setGoalFromPopup(context, worker, '*://127.0.0.1/*restaurants.html', null);
+  await page.bringToFront();
+  await expect.poll(() => panelText(page)).toContain('Goal: none');
+  await expect.poll(() => page.evaluate(() => document.querySelector('halfnod-overlay')?.shadowRoot?.querySelectorAll('.hn-value').length)).toBe(0);
 });
 
 test('Space is the switch while on, and types normally into a field once paused', async ({ page, server }) => {

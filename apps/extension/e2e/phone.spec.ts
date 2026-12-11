@@ -1,5 +1,5 @@
 import { chromium, type Browser, type BrowserContext, type Page, type Worker } from '@playwright/test';
-import { WEBRTC_ARGS, activate, expect, panelText, setSettings, test, waitForFirstLeaf, waitForItem, waitForLit } from './harness';
+import { WEBRTC_ARGS, activate, expect, panelText, pressWhenLit, setSettings, test, waitForFirstLeaf, waitForItem, waitForLit } from './harness';
 import type {} from './phone-harness';
 
 /**
@@ -143,4 +143,56 @@ test('a phone press turns Halfnod on in a tab where it is off', async ({ context
     timeout: 10_000,
   });
   await expect(page.locator('#cart')).toHaveText('Cart (0)');
+});
+
+test('a goal said on the phone sets the goal, and one phone press then takes the value card', async ({ context, page, server, worker }) => {
+  test.setTimeout(120_000);
+  await setSettings(worker, { intervalMs: 400, loopsBeforePause: 0, apiBase: server.url, mode: 'halfnod', ui: 'tree', switches: 1 });
+  server.favour = /search restaurants/i;
+  const room = await pairFromOptions(context, worker);
+  const phone = await openPhone(server.url, room);
+  await expect.poll(async () => (await linkStatus(worker))?.state, { timeout: 15_000 }).toBe('connected');
+
+  await page.bringToFront();
+  await page.goto(`${server.url}/restaurants.html`);
+  await activate(page);
+
+  // Goal… offers saying it on the phone now that one is paired; choosing it waits for the phone.
+  await pressWhenLit(page, /^Goal…$/, 30_000);
+  await pressWhenLit(page, /^Say it on your phone$/);
+  await expect.poll(() => panelText(page)).toContain('tap “Say what you want”');
+
+  expect(await phone.evaluate(() => window.phone.goal('restaurants in Paris'))).toBe(true);
+  await expect.poll(() => panelText(page), { timeout: 10_000 }).toContain('Goal: restaurants in Paris');
+  await expect.poll(() => panelText(page)).not.toContain('Say what you want');
+
+  const CARD = /^Type "Paris" into Search restaurants$/;
+  await waitForItem(page, CARD);
+  await waitForLit(page, CARD, false);
+  await waitForLit(page, CARD, true);
+  await phone.evaluate(() => window.phone.press());
+  await expect(page.locator('#q')).toHaveValue('Paris');
+
+  // The log says the goal came from the phone, and never what it was.
+  const readLog = () => worker.evaluate(async () => ((await chrome.storage.local.get('sessionLog')).sessionLog ?? []) as { kind: string; source?: string }[]);
+  await expect.poll(async () => (await readLog()).some((e) => e.kind === 'action'), { timeout: 10_000 }).toBe(true);
+  const log = await readLog();
+  expect(log.some((e) => e.kind === 'goal' && e.source === 'voice')).toBe(true);
+  expect(log.some((e) => e.kind === 'goal-listen')).toBe(true);
+  expect(JSON.stringify(log)).not.toMatch(/paris|restaurants in/i);
+});
+
+test('a goal from the phone turns Halfnod on in a tab where it is off', async ({ context, page, server, worker }) => {
+  test.setTimeout(120_000);
+  await setSettings(worker, { intervalMs: 400, loopsBeforePause: 0, apiBase: server.url, mode: 'halfnod', ui: 'tree', switches: 1 });
+  const room = await pairFromOptions(context, worker);
+  const phone = await openPhone(server.url, room);
+  await expect.poll(async () => (await linkStatus(worker))?.state, { timeout: 15_000 }).toBe('connected');
+
+  await page.bringToFront();
+  await page.goto(`${server.url}/restaurants.html`);
+  await page.waitForTimeout(500);
+  await phone.evaluate(() => window.phone.goal('restaurants in Paris'));
+  await expect.poll(() => panelText(page), { timeout: 10_000 }).toContain('Goal: restaurants in Paris');
+  await expect(page.locator('#q')).toHaveValue('');
 });

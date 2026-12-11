@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tablefinder</title>
+    <style>
+      body { margin: 0; font: 16px/1.4 system-ui, sans-serif; color: #1d1d1f; background: #fafaf7; }
+      header { display: flex; gap: 20px; align-items: center; padding: 14px 28px; background: #fff; border-bottom: 1px solid #ddd; }
+      header .brand { font-weight: 700; margin-right: auto; }
+      header a { color: #1d1d1f; }
+      form.search { display: flex; gap: 8px; padding: 24px 28px 8px; }
+      form.search input { flex: 1; padding: 10px; font: inherit; }
+      button { padding: 10px 16px; font: inherit; border-radius: 8px; border: 1px solid #888; background: #1d1d1f; color: #fff; }
+      #searched { padding: 0 28px; color: #555; }
+      main { padding: 12px 28px 400px; }
+      main ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      main li { padding: 16px; background: #fff; border: 1px solid #ddd; border-radius: 10px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="brand">Tablefinder</span>
+      <a href="#offers">Offers</a>
+      <a href="#gift">Gift cards</a>
+      <a href="#signin">Sign in</a>
+    </header>
+    <form class="search" onsubmit="event.preventDefault(); document.getElementById('searched').textContent = 'Searched: ' + this.q.value;">
+      <input id="q" name="q" type="search" aria-label="Search restaurants" placeholder="City, cuisine or restaurant" />
+      <button type="submit">Search</button>
+    </form>
+    <p id="searched"></p>
+    <main>
+      <h1>Popular this week</h1>
+      <ul>
+        <li><a href="#r1">Osteria Lume</a></li>
+        <li><a href="#r2">Harbour Grill</a></li>
+        <li><a href="#r3">Saffron Room</a></li>
+        <li><a href="#r4">Noodle Bar 88</a></li>
+        <li><a href="#r5">Le Petit Four</a></li>
+        <li><a href="#r6">Green Table</a></li>
+      </ul>
+    </main>
+  </body>
+</html>

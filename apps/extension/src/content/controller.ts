@@ -9,7 +9,7 @@ import {
   type ScanState,
   type Scanner,
 } from '@halfnod/engine';
-import type { AiState, ContentStatus, PressSource, RankBody, RankReply, TabState } from '../shared/messages';
+import type { AiState, ContentStatus, GoalSource, PressSource, RankBody, RankReply, TabState } from '../shared/messages';
 import { PHONE_DOWN_TEXT, type PhoneLink } from '../shared/phone';
 import { blend, localPredict, rankBody, remotePredict } from '../shared/predict';
 import { isExcluded, type Settings } from '../shared/settings';
@@ -28,6 +28,7 @@ import {
   goalValues,
   halfnodMenu,
   keyboardItems,
+  listenItems,
   opFor,
   optionItems,
   pageTreeItems,
@@ -57,6 +58,8 @@ export interface ControllerDeps {
   updateTab(patch: Partial<TabState>): void;
   loadFonts(): void;
   log: SessionLog;
+  /** Whether a phone is paired and connected, asked when Halfnod turns on (pages only hear about changes). */
+  phoneLink?(): Promise<PhoneLink | null>;
 }
 
 export interface Controller {
@@ -68,6 +71,8 @@ export interface Controller {
   press(t: number, from?: { src: PressSource; lagMs?: number }): void;
   /** The phone switch connected, dropped (scanning pauses until the next press) or was unpaired. */
   phone(link: PhoneLink): void;
+  /** A new goal (null clears it), said on the phone or entered in the popup; works while Halfnod is off too. */
+  goal(text: string | null, src: GoalSource): void;
   next(t: number): void;
   back(): void;
   /** Should this key event reach the page even though Halfnod is on? */
@@ -86,7 +91,9 @@ type Flow =
   | { kind: 'main' }
   | { kind: 'chips'; target: Target; op: Op; privateValues: Set<string> }
   | { kind: 'keyboard'; target: Target | null; buffer: string; vocab: string[] }
-  | { kind: 'goal' };
+  | { kind: 'goal' }
+  /** Waiting for the goal to be said on the phone. */
+  | { kind: 'listen' };
 
 const TOGGLE_DEBOUNCE_MS = 400;
 const NOTICE_MS = 4000;
@@ -98,6 +105,8 @@ const AI_RETRY_MS = 60_000;
 /** Least time between two calls to the ranking API from one page. */
 const REMOTE_MIN_MS = 3000;
 const KEY_NAMES: Record<string, string> = { Space: 'Space', Enter: 'Enter' };
+const LISTEN_TEXT = 'On your phone, tap “Say what you want” and say your goal.';
+const LISTEN_OFFLINE_TEXT = 'Your phone is not connected. Open the Halfnod switch on it, then tap “Say what you want”.';
 
 function menuHash(items: ScanItem[]): string {
   const parts: string[] = [];
@@ -139,6 +148,7 @@ export function createController(deps: ControllerDeps): Controller {
   let notice: { text: string; until: number } | null = null;
   /** The phone switch dropped: said in the panel until it is back or unpaired. */
   let phoneDown = false;
+  let phoneLink: PhoneLink = 'off';
   let lastToggle = -Infinity;
 
   let h: Harvested = { els: [], nodes: new Map(), hasPassword: false, url: '', title: '' };
@@ -151,6 +161,9 @@ export function createController(deps: ControllerDeps): Controller {
   let ai: AiState = 'on';
   let aiRetryAt = 0;
   let lastRemoteAt = -Infinity;
+  /** The page key of a new goal: its ranking is asked for at once, not after REMOTE_MIN_MS. */
+  let urgentKey = '';
+  let rankedGoal: string | null = tab.goal;
   let remoteTimer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
   let lastRefresh = 0;
@@ -223,6 +236,10 @@ export function createController(deps: ControllerDeps): Controller {
     h = fresh;
     if (same && !force) return false;
     pageKey = key;
+    if (tab.goal !== rankedGoal) {
+      rankedGoal = tab.goal;
+      urgentKey = key;
+    }
     local = localPredict(h, tab.goal, tab.prev).probs;
     if (llmKey !== key) llm = null;
     if (pending && pending.key !== key) pending = null;
@@ -237,13 +254,18 @@ export function createController(deps: ControllerDeps): Controller {
       return;
     }
     const key = pageKey;
+    const urgent = key === urgentKey;
+    if (urgent && remoteTimer) {
+      clearTimeout(remoteTimer);
+      remoteTimer = undefined;
+    }
     if ((llm && llmKey === key) || pending?.key === key || inflight || remoteTimer) return;
     const now = performance.now();
     if (now < aiRetryAt) {
       ai = 'paused';
       return;
     }
-    if (now - lastRemoteAt < REMOTE_MIN_MS) {
+    if (!urgent && now - lastRemoteAt < REMOTE_MIN_MS) {
       // Pages that keep changing would otherwise ask on every change; ask once, a little later.
       remoteTimer = setTimeout(() => {
         remoteTimer = undefined;
@@ -387,16 +409,16 @@ export function createController(deps: ControllerDeps): Controller {
     draw();
   }
 
-  function goalSuggestions(): string[] {
-    const out: string[] = [];
-    for (const m of llm?.macros ?? []) if (m.label.trim()) out.push(m.label.trim());
-    for (const card of buildDeck(h.els, probs(), llm, 6)) out.push(card.label);
-    return out;
-  }
-
   function openGoal(): void {
     flow = { kind: 'goal' };
-    load(goalMenuItems(goalSuggestions(), Boolean(tab.goal), Boolean(tab.task)));
+    load(goalMenuItems({ phone: settings.phoneRoom !== null, hasGoal: Boolean(tab.goal), taskRunning: Boolean(tab.task) }));
+    draw();
+  }
+
+  function openListen(): void {
+    flow = { kind: 'listen' };
+    deps.log.log('goal-listen');
+    load(listenItems());
     draw();
   }
 
@@ -514,10 +536,24 @@ export function createController(deps: ControllerDeps): Controller {
     await afterAction();
   }
 
-  function setGoal(goal: string | null): void {
-    tab.goal = goal?.trim() ? goal.trim() : null;
-    deps.updateTab({ goal: tab.goal });
-    deps.log.log('goal', { goal: tab.goal });
+  /**
+   * Sets or clears the goal and ranks again with it at once: the local ranker with its goal weights now,
+   * the model as soon as it answers. The log keeps where the goal came from, never its text.
+   */
+  function setGoal(goal: string | null, src: GoalSource): void {
+    const text = goal?.replace(/\s+/g, ' ').trim() || null;
+    tab.goal = text;
+    tab.goalSource = text ? src : null;
+    deps.updateTab({ goal: tab.goal, goalSource: tab.goalSource });
+    deps.log.log('goal', text ? { source: src, words: text.split(' ').length } : { cleared: true });
+    if (!active) return;
+    if (text && src === 'voice') say('Goal from your phone');
+    else if (text && src === 'popup') say('Goal set');
+    if (busy) {
+      // The page settles first; afterAction ranks again with the new goal.
+      flow = { kind: 'main' };
+      return;
+    }
     flow = { kind: 'main' };
     refresh(true);
     loadMain();
@@ -528,16 +564,22 @@ export function createController(deps: ControllerDeps): Controller {
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
     tab.task = { id, startedAt: Date.now() };
     deps.updateTab({ task: tab.task });
-    deps.log.log('task-start', { goal: tab.goal, mode: settings.mode, switches: settings.switches, intervalMs: settings.intervalMs });
+    deps.log.log('task-start', {
+      mode: settings.mode,
+      ui: settings.ui,
+      switches: settings.switches,
+      intervalMs: settings.intervalMs,
+      goalSource: tab.goal ? tab.goalSource : null,
+    });
     say('Task started.');
     toMain();
   }
 
-  function stopTask(): void {
-    deps.log.log('task-stop', { goal: tab.goal });
+  function stopTask(completed: boolean): void {
+    deps.log.log('task-stop', { completed, goalSource: tab.goal ? tab.goalSource : null });
     tab.task = null;
     deps.updateTab({ task: null });
-    say('Task finished.');
+    say(completed ? 'Task finished.' : 'Task given up.');
     toMain();
   }
 
@@ -681,8 +723,10 @@ export function createController(deps: ControllerDeps): Controller {
           if (p.complete) f.buffer = `${f.buffer.replace(/\S+$/, '')}${p.complete} `;
           else if (p.key === '\n') {
             const text = f.buffer.trim();
-            if (!f.target) setGoal(text || null);
-            else if (text) void commit(f, text, false);
+            if (!f.target) {
+              if (text) setGoal(text, 'typed');
+              else toMain();
+            } else if (text) void commit(f, text, false);
             else toMain();
             return;
           } else if (p.key) f.buffer += p.key;
@@ -692,12 +736,17 @@ export function createController(deps: ControllerDeps): Controller {
         return;
       }
       case 'goal':
-        if (item.id === ITEM.goalCancel) toMain();
+        if (item.id === ITEM.goalPhone) openListen();
         else if (item.id === ITEM.goalType) openKeyboard(null);
-        else if (item.id === ITEM.goalClear) setGoal(null);
+        else if (item.id === ITEM.goalClear) setGoal(null, 'typed');
         else if (item.id === ITEM.taskStart) startTask();
-        else if (item.id === ITEM.taskStop) stopTask();
-        else setGoal((item.payload as { goal: string }).goal);
+        else if (item.id === ITEM.taskStop) stopTask(true);
+        else if (item.id === ITEM.taskGiveUp) stopTask(false);
+        else toMain();
+        return;
+      case 'listen':
+        if (item.id === ITEM.goalType) openKeyboard(null);
+        else toMain();
         return;
     }
   }
@@ -721,6 +770,7 @@ export function createController(deps: ControllerDeps): Controller {
     if (flow.kind === 'chips') parts.push(`${flow.op === 'SELECT' ? 'Choose in' : 'Type into'} ${fieldName(flow.target.el)}`);
     if (flow.kind === 'keyboard') parts.push(flow.target ? `Type into ${fieldName(flow.target.el)}` : 'Type a goal');
     if (flow.kind === 'goal') parts.push('Goal');
+    if (flow.kind === 'listen') parts.push('Say it on your phone');
     let level = root;
     for (const id of st.path) {
       const g = level.find((it) => it.id === id);
@@ -839,7 +889,16 @@ export function createController(deps: ControllerDeps): Controller {
       lit: st.index,
       paused: st.paused,
       busy,
-      notice: notice && notice.until > performance.now() ? notice.text : phoneDown ? PHONE_DOWN_TEXT : null,
+      notice:
+        notice && notice.until > performance.now()
+          ? notice.text
+          : flow.kind === 'listen'
+            ? phoneLink === 'connected'
+              ? LISTEN_TEXT
+              : LISTEN_OFFLINE_TEXT
+            : phoneDown
+              ? PHONE_DOWN_TEXT
+              : null,
       goal: tab.goal,
       ai,
       taskRunning: Boolean(tab.task),
@@ -969,6 +1028,17 @@ export function createController(deps: ControllerDeps): Controller {
       draw();
       deps.updateTab({ active: true });
       raf = win.requestAnimationFrame(frame);
+      void deps.phoneLink?.().then((link) => {
+        if (!link || !active) return;
+        // Learnt late, not a change: no notice, no pause.
+        phoneLink = link;
+        const down = link === 'disconnected';
+        if (down !== phoneDown) {
+          phoneDown = down;
+          shown = null;
+          draw();
+        }
+      });
     },
 
     deactivate() {
@@ -1055,6 +1125,7 @@ export function createController(deps: ControllerDeps): Controller {
     phone(link) {
       const wasDown = phoneDown;
       phoneDown = link === 'disconnected';
+      phoneLink = link;
       if (!active) return;
       deps.log.log('phone', { link });
       if (phoneDown && !wasDown) {
@@ -1068,6 +1139,10 @@ export function createController(deps: ControllerDeps): Controller {
       if (link === 'connected') say('Phone connected');
       shown = null;
       draw();
+    },
+
+    goal(text, src) {
+      setGoal(text, src);
     },
 
     passThrough(target) {
@@ -1098,6 +1173,7 @@ export function createController(deps: ControllerDeps): Controller {
         active,
         mode: settings.mode,
         ui: settings.ui,
+        goal: tab.goal,
         switches: settings.switches,
         paused: active ? scanner.state().paused : false,
         ai,

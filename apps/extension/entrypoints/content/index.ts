@@ -3,7 +3,8 @@ import { defineContentScript } from 'wxt/utils/define-content-script';
 import { createController } from '../../src/content/controller';
 import { attachInput } from '../../src/content/input';
 import { createSessionLog } from '../../src/content/session-log';
-import { EMPTY_TAB, toLocalTime, type ContentRequest, type TabState } from '../../src/shared/messages';
+import { cleanGoalText } from 'web/rtc';
+import { EMPTY_TAB, GOAL_SOURCES, toLocalTime, type ContentRequest, type TabState } from '../../src/shared/messages';
 import { loadSettings, toBackground, watchSettings } from '../../src/shared/store';
 
 const FONT_FAMILY = 'Halfnod Atkinson';
@@ -51,6 +52,7 @@ export default defineContentScript({
       },
       loadFonts: fontLoader(document),
       log,
+      phoneLink: () => toBackground({ type: 'phone-link' }),
     });
 
     const detachInput = attachInput(
@@ -83,6 +85,16 @@ export default defineContentScript({
           ctl.phone(msg.link);
           sendResponse({ ok: true });
           return;
+        case 'goal': {
+          const text = msg.text === null ? null : cleanGoalText(msg.text);
+          if (msg.text !== null && text === null) {
+            sendResponse({ ok: true, active: ctl.isActive() });
+            return;
+          }
+          ctl.goal(text, GOAL_SOURCES.includes(msg.src) ? msg.src : 'popup');
+          sendResponse({ ok: true, active: ctl.isActive() });
+          return;
+        }
       }
     };
     browser.runtime.onMessage.addListener(onMessage);

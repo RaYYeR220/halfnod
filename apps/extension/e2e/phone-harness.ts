@@ -2,11 +2,14 @@ import { createRemote, roomFromHash, type RemoteStatus } from 'web/rtc';
 
 /**
  * Test stand-in for the /switch page: the same link code, driven from the test. press(delayMs) stamps
- * the press now and sends it later, as a slow network would deliver it.
+ * the press now and sends it later, as a slow network would deliver it; goal(text) is what the page sends
+ * when dictation ends.
  */
 export interface PhoneHandle {
   status: RemoteStatus | null;
   press(delayMs?: number): number;
+  /** Sends a goal as the page does once dictation has a final result. */
+  goal(text: string): boolean;
   pause(): void;
   resume(): void;
 }
@@ -36,6 +39,7 @@ window.phone = {
     else remote.press(t);
     return t;
   },
+  goal: (text) => remote.goal(text),
   pause: () => remote.pause(),
   resume: () => remote.resume(),
 };

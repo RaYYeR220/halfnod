@@ -13,6 +13,8 @@ export type LogKind =
   | 'pause'
   | 'resume'
   | 'goal'
+  /** The goal menu's "Say it on your phone": waiting for the goal from the phone. */
+  | 'goal-listen'
   | 'page'
   | 'ai'
   | 'phone';

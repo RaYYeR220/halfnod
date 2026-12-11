@@ -13,6 +13,7 @@ import {
   goalValues,
   halfnodMenu,
   keyboardItems,
+  listenItems,
   optionItems,
   pageTreeItems,
   profileValues,
@@ -196,10 +197,25 @@ describe('keyboard', () => {
 });
 
 describe('goal menu', () => {
-  it('offers suggestions, typing, clearing and the task timer', () => {
-    const items = goalMenuItems(['Buy red boots', 'Track my order'], true, false);
-    expect(items.map((it) => it.label)).toEqual(['Buy red boots', 'Track my order', 'Type a goal…', 'Clear goal', 'Start task', 'Cancel']);
-    expect(goalMenuItems([], false, true).map((it) => it.id)).toEqual([ITEM.goalType, ITEM.taskStop, ITEM.goalCancel]);
+  it('offers saying it on the phone (only when paired), typing, clearing and the task timer', () => {
+    const items = goalMenuItems({ phone: true, hasGoal: true, taskRunning: false });
+    expect(items.map((it) => it.label)).toEqual(['Say it on your phone', 'Type it', 'Clear goal', 'Start task', 'Cancel']);
+    expect(goalMenuItems({ phone: false, hasGoal: false, taskRunning: true }).map((it) => it.id)).toEqual([
+      ITEM.goalType,
+      ITEM.taskStop,
+      ITEM.taskGiveUp,
+      ITEM.goalCancel,
+    ]);
+  });
+
+  it('never offers suggested goals', () => {
+    const items = goalMenuItems({ phone: true, hasGoal: false, taskRunning: false });
+    expect(items.every((it) => it.kind === 'command')).toBe(true);
+    expect(items).toHaveLength(4);
+  });
+
+  it('while waiting for the phone, offers typing instead or cancelling', () => {
+    expect(listenItems().map((it) => it.id)).toEqual([ITEM.goalType, ITEM.goalCancel]);
   });
 });
 

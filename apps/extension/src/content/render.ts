@@ -2,7 +2,7 @@ import type { Mode, ScanItem } from '@halfnod/engine';
 import type { AiState } from '../shared/messages';
 import type { MenuUi } from '../shared/settings';
 
-export type FlowKind = 'main' | 'chips' | 'keyboard' | 'goal';
+export type FlowKind = 'main' | 'chips' | 'keyboard' | 'goal' | 'listen';
 
 export interface PanelView {
   flow: FlowKind;
