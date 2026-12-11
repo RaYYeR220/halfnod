@@ -1,7 +1,7 @@
 import type { LlmRequest, Transport } from '@halfnod/engine';
 
 export const VENICE_CHAT_URL = 'https://api.venice.ai/api/v1/chat/completions';
-export const DEFAULT_MODEL = 'qwen-4-35b-a3b';
+export const DEFAULT_MODEL = 'openai-gpt-6-luna';
 export const MAX_TOKENS = 600;
 export const TIMEOUT_MS = 15_000;
 

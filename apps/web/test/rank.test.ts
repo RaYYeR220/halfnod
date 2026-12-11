@@ -102,7 +102,7 @@ describe('POST /api/rank', () => {
     expect(call.url).toBe('https://api.venice.ai/api/v1/chat/completions');
     expect(new Headers(call.init.headers).get('authorization')).toBe('Bearer test-key');
     expect(call.init.signal).toBeInstanceOf(AbortSignal);
-    expect(call.body.model).toBe('qwen-4-35b-a3b');
+    expect(call.body.model).toBe('openai-gpt-6-luna');
     expect(call.body.temperature).toBe(0);
     expect(call.body.max_tokens).toBe(600);
     const prompt = buildPrompt(body.goal, body.prev, cands);
@@ -131,8 +131,8 @@ describe('POST /api/rank', () => {
     fakeVenice(() => completion(GOOD, { prompt_tokens: 1000, completion_tokens: 200 }));
     await POST(rankRequest(body));
     expect(spendKey()).toMatch(/^spend:\d{4}-\d{2}-\d{2}$/);
-    // qwen-4-35b-a3b: 0.04 USD in / 0.30 USD out per 1M tokens
-    expect(await spent()).toBeCloseTo(0.0001, 10);
+    // openai-gpt-6-luna: 0.10 USD in / 0.50 USD out per 1M tokens
+    expect(await spent()).toBeCloseTo(0.0002, 10);
   });
 
   it('refuses with 429 budget once the day has spent the cap, without calling Venice', async () => {
