@@ -1,0 +1,421 @@
+{
+ "source": "Multimodal-Mind2Web (OSU NLP), OpenRAIL; Deng et al. NeurIPS 2023",
+ "split": "test_website",
+ "revision": "1b4c6a8cf9f77b7a5e0d641959935c80c4a05889",
+ "tasks": [
+  {
+   "taskId": "013781df-4391-4533-bcb1-15f6819064f6",
+   "task": "What are the romantic reggae musics from BCD Studio that can be used in tik tok series in andorra",
+   "website": "tiktok.music",
+   "domain": "Entertainment",
+   "nSteps": 7,
+   "ops": [
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "TYPE",
+    "CLICK"
+   ],
+   "unreachableSteps": 1,
+   "bench": {
+    "rowcol": 289,
+    "halfnod": 85
+   }
+  },
+  {
+   "taskId": "a3cacfe8-f5b1-4d27-aa33-fea00be07f37",
+   "task": "Check permit availability for a group of 4 in Brooks Camp, Katmai National Park on May 22",
+   "website": "recreation.gov",
+   "domain": "Travel",
+   "nSteps": 8,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "TYPE",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 264,
+    "halfnod": 177
+   }
+  },
+  {
+   "taskId": "275a7416-179a-4a72-8e2b-779a48a2b33f",
+   "task": "Find the cheapest snow colored Google Pixel 7 with 128gb storage that can be bought on google",
+   "website": "shopping.google",
+   "domain": "Shopping",
+   "nSteps": 7,
+   "ops": [
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 1,
+   "bench": {
+    "rowcol": 292,
+    "halfnod": 130
+   }
+  },
+  {
+   "taskId": "250ec75c-48af-449c-aa56-882ff62988b3",
+   "task": "Find Italian restaurants in New York City near Central Park.",
+   "website": "tripadvisor",
+   "domain": "Travel",
+   "nSteps": 7,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 1,
+   "bench": {
+    "rowcol": 309,
+    "halfnod": 117
+   }
+  },
+  {
+   "taskId": "ccf3639f-fcc4-4367-9c71-d8359913beca",
+   "task": "Browse nonstop flights from London to New York City from Jun 1st to July 15th.",
+   "website": "trip",
+   "domain": "Travel",
+   "nSteps": 7,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 4,
+   "bench": {
+    "rowcol": 169,
+    "halfnod": 42
+   }
+  },
+  {
+   "taskId": "86f52e05-c352-4bab-a101-df2ddf566b57",
+   "task": "Use a tense music from BCD Studio in tik tok video editor",
+   "website": "tiktok.music",
+   "domain": "Entertainment",
+   "nSteps": 6,
+   "ops": [
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 1,
+   "bench": {
+    "rowcol": 280,
+    "halfnod": 81
+   }
+  },
+  {
+   "taskId": "63be6edd-ebf5-446f-a61e-7b9990c850ae",
+   "task": "Find parks In Arizona.",
+   "website": "recreation.gov",
+   "domain": "Travel",
+   "nSteps": 5,
+   "ops": [
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 150,
+    "halfnod": 52
+   }
+  },
+  {
+   "taskId": "470ee759-6323-4803-9c60-018c49c13c4e",
+   "task": "Create a list of drip coffee makers that are on sale and within $25-60 and have a black finish.",
+   "website": "shopping.google",
+   "domain": "Shopping",
+   "nSteps": 7,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 227,
+    "halfnod": 100
+   }
+  },
+  {
+   "taskId": "634c62b6-b86e-4537-86ff-211ee85f7090",
+   "task": "Reserve a table at highly rated restaurant in Paris for 2.",
+   "website": "tripadvisor",
+   "domain": "Travel",
+   "nSteps": 7,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 121,
+    "halfnod": 32
+   }
+  },
+  {
+   "taskId": "ced2919a-f486-4ce2-a3c5-b9e63ce1f59c",
+   "task": "Search for hotels in Tokyo for the weekend of May 19th that offer free breakfast and airport shuttle service.",
+   "website": "trip",
+   "domain": "Travel",
+   "nSteps": 8,
+   "ops": [
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 7,
+   "bench": {
+    "rowcol": 107,
+    "halfnod": 65
+   }
+  },
+  {
+   "taskId": "1525b41a-48fa-45ce-a84e-957a71b30c68",
+   "task": "Get keyword insights related to games.",
+   "website": "tiktok.music",
+   "domain": "Entertainment",
+   "nSteps": 4,
+   "ops": [
+    "CLICK",
+    "CLICK",
+    "TYPE",
+    "CLICK"
+   ],
+   "unreachableSteps": 2,
+   "bench": {
+    "rowcol": 98,
+    "halfnod": 53
+   }
+  },
+  {
+   "taskId": "79f72a57-2967-44b5-b0cd-2501ef64769b",
+   "task": "Check permit availability for Bryce Canyon National Park.",
+   "website": "recreation.gov",
+   "domain": "Travel",
+   "nSteps": 5,
+   "ops": [
+    "CLICK",
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 169,
+    "halfnod": 18
+   }
+  },
+  {
+   "taskId": "09ef065e-4b1a-431e-84f2-bd7768c0d004",
+   "task": "Search for running shoes for men and filter the results to show only those that are available in size 11.",
+   "website": "shopping.google",
+   "domain": "Shopping",
+   "nSteps": 4,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 140,
+    "halfnod": 43
+   }
+  },
+  {
+   "taskId": "da77f831-4173-4342-b784-75989c50046d",
+   "task": "Find a list of restaurants in Big Sur, CA with outdoor seating",
+   "website": "tripadvisor",
+   "domain": "Travel",
+   "nSteps": 4,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 114,
+    "halfnod": 77
+   }
+  },
+  {
+   "taskId": "b51de4da-67f8-4641-b0f6-9488f384e8f3",
+   "task": "Find hotels with breakfast included in las vegas for 3 adults to stay in two rooms from April 10 to april 23",
+   "website": "trip",
+   "domain": "Travel",
+   "nSteps": 8,
+   "ops": [
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 7,
+   "bench": {
+    "rowcol": 124,
+    "halfnod": 64
+   }
+  },
+  {
+   "taskId": "ad47b9a6-f8e0-4136-85b9-1d1b761d8433",
+   "task": "Search for an electronic song that has the word dance on its name for tik tok commercial use, it has to be over 60 seconds",
+   "website": "tiktok.music",
+   "domain": "Entertainment",
+   "nSteps": 6,
+   "ops": [
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "TYPE",
+    "CLICK"
+   ],
+   "unreachableSteps": 1,
+   "bench": {
+    "rowcol": 313,
+    "halfnod": 119
+   }
+  },
+  {
+   "taskId": "de69733d-58cb-4118-a38f-ef684fc4d07d",
+   "task": "Find a day use park that offers horseback riding near Nashville.",
+   "website": "recreation.gov",
+   "domain": "Travel",
+   "nSteps": 6,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 151,
+    "halfnod": 45
+   }
+  },
+  {
+   "taskId": "1f91de2a-5508-43e5-bced-ef6812f84614",
+   "task": "Search for smart TVs with a screen size of 55 to 65 inches and filter the results to show only those that have a LED display.",
+   "website": "shopping.google",
+   "domain": "Shopping",
+   "nSteps": 5,
+   "ops": [
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 152,
+    "halfnod": 53
+   }
+  },
+  {
+   "taskId": "7efa64af-f578-4896-ab4f-d7424f78e080",
+   "task": "Book cheapest available tickets of Eiffel tower in Paris for 2 adults.",
+   "website": "tripadvisor",
+   "domain": "Travel",
+   "nSteps": 6,
+   "ops": [
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 0,
+   "bench": {
+    "rowcol": 138,
+    "halfnod": 48
+   }
+  },
+  {
+   "taskId": "5b5d29e1-547a-46da-8a35-6c7886695d9d",
+   "task": "What are the Nearby Attractions from the top rated park attraction in hong kong?",
+   "website": "trip",
+   "domain": "Travel",
+   "nSteps": 8,
+   "ops": [
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "TYPE",
+    "CLICK",
+    "CLICK",
+    "CLICK",
+    "CLICK"
+   ],
+   "unreachableSteps": 5,
+   "bench": {
+    "rowcol": 81,
+    "halfnod": 76
+   }
+  }
+ ],
+ "format": "halfnod-play/1",
+ "bench": {
+  "file": "bench/results/v2/playground_tasks.json",
+  "iteration": "v2",
+  "model": "openai-gpt-6-luna",
+  "createdAt": "2026-12-11T11:25:29.153Z",
+  "halfnod": "halfnod_tree_saygoal_voice",
+  "rowcol": "rowcol"
+ }
+}
