@@ -172,7 +172,7 @@ export function SwitchApp() {
         </div>
       )}
       <p id="sw-hint" className="sw-hint">
-        {paired ? 'Tap anywhere on the button. One buzz: sent. Two buzzes: not connected yet.' : 'Halfnod switch'}
+        {paired ? 'Tap anywhere on Press. One buzz: sent. Two buzzes: not connected yet.' : 'Halfnod switch'}
       </p>
     </main>
   );
