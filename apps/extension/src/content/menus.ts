@@ -10,6 +10,7 @@ import {
   treeToItems,
   type El,
   type LlmRanking,
+  type Macro,
   type Mode,
   type Op,
   type ScanItem,
@@ -42,6 +43,13 @@ export const ITEM = Object.freeze({
 } as const);
 
 export const DECK_SIZE = 3;
+/**
+ * A value card (an action that also types or chooses a predicted value, or a model macro) is shown above
+ * the page tree only when the blended probability of its element is at least this. Iteration 2 of the
+ * benchmark: ungated cards never beat the tree; gated at 0.50 they are at parity with it.
+ */
+export const VALUE_CARD_TAU = 0.5;
+export const VALUE_CARDS_MAX = 3;
 const NAME_MAX = 40;
 const VALUE_MAX = 30;
 const CHIPS_MAX = 6;
@@ -116,11 +124,8 @@ export function buildDeck(els: El[], probs: number[], llm: LlmRanking | null, k:
     if (!el) continue;
     const macro = ok?.macros.find((m) => m.actions.length > 1 && m.actions[0].idx === idx && m.actions.every((a) => els[a.idx]));
     let card: DeckCard;
-    if (macro) {
-      const steps = macro.actions.map((a) => (a.value === undefined ? { idx: a.idx, op: a.op } : { idx: a.idx, op: a.op, value: a.value }));
-      const label = macro.label.trim() ? shorten(macro.label, 60) : steps.map((s) => actionLabel(els[s.idx], s.op, s.value)).join(', then ');
-      card = { label, steps };
-    } else {
+    if (macro) card = macroCard(els, macro);
+    else {
       const op = opFor(el);
       const value = op === 'CLICK' ? undefined : ok?.values[idx]?.[0];
       card = { label: actionLabel(el, op, value), steps: [value === undefined ? { idx, op } : { idx, op, value }] };
@@ -134,6 +139,99 @@ export function buildDeck(els: El[], probs: number[], llm: LlmRanking | null, k:
 
 export function deckItems(els: El[], cards: DeckCard[]): ScanItem[] {
   return cards.map((card, i) => ({ id: `deck:${i}`, kind: 'deck', label: card.label, elId: els[card.steps[0].idx]?.id, payload: card }));
+}
+
+function macroCard(els: El[], macro: Macro): DeckCard {
+  const steps = macro.actions.map((a) => (a.value === undefined ? { idx: a.idx, op: a.op } : { idx: a.idx, op: a.op, value: a.value }));
+  const label = macro.label.trim() ? shorten(macro.label, 60) : steps.map((s) => actionLabel(els[s.idx], s.op, s.value)).join(', then ');
+  return { label, steps };
+}
+
+const NUMERIC = /^[-+]?\d+(?:[.,]\d+)?$/;
+const DATE_INPUTS: Record<string, RegExp> = {
+  date: /^\d{4}-\d{2}-\d{2}$/,
+  'datetime-local': /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/,
+  month: /^\d{4}-\d{2}$/,
+  week: /^\d{4}-W\d{2}$/,
+  time: /^\d{2}:\d{2}/,
+};
+
+/** Whether a value can go into this text field as it is (numbers into number fields, and so on). */
+function fits(el: El, value: string): boolean {
+  const type = (el.inputType ?? '').toLowerCase();
+  if (type === 'number' || type === 'range') return NUMERIC.test(value);
+  if (type === 'email') return value.includes('@');
+  if (type === 'tel') return /^[+\d][\d\s().-]*$/.test(value);
+  const pattern = DATE_INPUTS[type];
+  return pattern ? pattern.test(value) : true;
+}
+
+export interface ValueCardOptions {
+  tau?: number;
+  max?: number;
+  /** Option texts of the select at this element index; a chosen value must be one of them. */
+  options?(idx: number): string[] | null;
+  /** What the field at this index holds now: a card that would put the same value there again is left out. */
+  current?(idx: number): string | null;
+}
+
+/**
+ * Value cards for the top of the menu: for each element whose blended probability clears tau (most likely
+ * first), the model's macros that start there, then the element itself when it is a text field or a
+ * select with a value to put in (the model's values for it first, then values from the goal). Plain
+ * clicks get no card: the scan tree already reaches the likeliest element first.
+ */
+export function valueCards(els: El[], probs: number[], llm: LlmRanking | null, goal: string | null, o: ValueCardOptions = {}): DeckCard[] {
+  const tau = o.tau ?? VALUE_CARD_TAU;
+  const max = o.max ?? VALUE_CARDS_MAX;
+  const ok = llm && llm.status === 'ok' ? llm : null;
+  const fromGoal = goalValues(goal);
+  const cards: DeckCard[] = [];
+  const labels = new Set<string>();
+  const add = (card: DeckCard): void => {
+    if (cards.length >= max || labels.has(card.label)) return;
+    labels.add(card.label);
+    cards.push(card);
+  };
+  for (const idx of byProbability(probs)) {
+    if (cards.length >= max || !((probs[idx] ?? 0) >= tau)) break;
+    const el = els[idx];
+    if (!el) continue;
+    for (const m of ok?.macros ?? []) {
+      if (m.actions.length > 1 && m.actions[0].idx === idx && m.actions.every((a) => els[a.idx])) add(macroCard(els, m));
+    }
+    const op = opFor(el);
+    if (op === 'CLICK') continue;
+    const value = firstValue(el, op, [...(ok?.values[idx] ?? []), ...fromGoal], o.options?.(idx) ?? null);
+    if (value === undefined) continue;
+    const now = o.current?.(idx);
+    if (now && norm(now) === norm(value)) continue;
+    add({ label: actionLabel(el, op, value), steps: [{ idx, op, value }] });
+  }
+  return cards;
+}
+
+function norm(s: string): string {
+  return s.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function firstValue(el: El, op: Op, values: string[], options: string[] | null): string | undefined {
+  for (const raw of values) {
+    const v = raw.replace(/\s+/g, ' ').trim();
+    if (!v) continue;
+    if (op === 'SELECT') {
+      if (!options) return v;
+      const hit = options.find((t) => norm(t) === norm(v));
+      if (hit) return hit.trim();
+      continue;
+    }
+    if (fits(el, v)) return v;
+  }
+  return undefined;
+}
+
+export function valueItems(els: El[], cards: DeckCard[]): ScanItem[] {
+  return cards.map((card, i) => ({ id: `value:${i}`, kind: 'value', label: card.label, elId: els[card.steps[0].idx]?.id, payload: card }));
 }
 
 export function elementItem(el: El): ScanItem {
@@ -164,8 +262,14 @@ export function pageTreeItems(els: El[], probs: number[], region: Region, max: n
   return treeToItems(root, ordered.map(elementItem));
 }
 
+/** The deck UI (kept for A/B sessions): the deck, then the page tree under "Something else", then the commands. */
 export function halfnodMenu(deck: ScanItem[], tree: ScanItem[]): ScanItem[] {
   return buildHalfnodMenu(deck, tree, defaultCommands());
+}
+
+/** The tree UI: confident value cards (if any), the page tree itself at the top level, then the commands. */
+export function treeMenu(values: ScanItem[], tree: ScanItem[]): ScanItem[] {
+  return [...values, ...tree, ...defaultCommands()];
 }
 
 /** Visible elements in visual rows, for standard row-column scanning. */
@@ -182,27 +286,51 @@ export function rowColMenu(rows: ScanItem[][]): ScanItem[] {
   });
 }
 
-/** Things worth typing that the goal already spells out: quoted text, numbers, names. */
+const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DATE_RES = [
+  new RegExp(`\\b${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?\\b`, 'giu'),
+  new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}\\b(?:,?\\s+\\d{4})?`, 'giu'),
+];
+const QUOTED_RE = /(?:^|[\s(])["“'‘]([^"“”'‘’]{1,60})["”'’](?=$|[\s.,;:!?)])/gu;
+const NUMBER_RE = /(?<![\p{L}\p{N}])[$€£]?\p{N}[\p{N}\p{L},.:/$%-]*/gu;
+const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}'’&.-]*/gu;
+
+function trimPunct(s: string): string {
+  return s.replace(/^[\s,.;:!?()"“”]+|[\s,.;:!?()"“”]+$/g, '');
+}
+
+/**
+ * Things worth typing that the goal already spells out, in goal order: quoted text, dates (month and
+ * day), numbers, and runs of up to three capitalised words (never starting at the goal's first word,
+ * which is nearly always the verb). The same extraction as the benchmark's goal value chips.
+ */
 export function goalValues(goal: string | null): string[] {
   if (!goal?.trim()) return [];
-  const out: string[] = [];
-  const quoted = /["“'‘]([^"”'’]+)["”'’]/gu;
-  for (const m of goal.matchAll(quoted)) out.push(m[1].trim());
-  const rest = goal.replace(quoted, ' ');
-  for (const m of rest.matchAll(/[$€£]?\p{N}[\p{N}.,:/-]*/gu)) out.push(m[0]);
-  const words = rest.trim().split(/\s+/).slice(1);
-  let run: string[] = [];
-  const flush = () => {
-    if (run.length > 0) out.push(run.join(' '));
-    run = [];
-  };
-  for (const w of words) {
-    const clean = w.replace(/[^\p{L}\p{N}'-]/gu, '');
-    if (/^\p{Lu}/u.test(clean)) run.push(clean);
-    else flush();
+  const found: { at: number; text: string }[] = [];
+  for (const m of goal.matchAll(QUOTED_RE)) found.push({ at: m.index + m[0].indexOf(m[1]), text: m[1] });
+  for (const re of DATE_RES) for (const m of goal.matchAll(re)) found.push({ at: m.index, text: m[0] });
+  for (const m of goal.matchAll(NUMBER_RE)) found.push({ at: m.index, text: m[0] });
+
+  const words = [...goal.matchAll(WORD_RE)].map((m) => ({ at: m.index, text: trimPunct(m[0]) }));
+  let i = 1;
+  while (i < words.length) {
+    const before = goal.slice(0, words[i].at).trimEnd();
+    if (!/^\p{Lu}/u.test(words[i].text) || /[.!?]$/.test(before)) {
+      i++;
+      continue;
+    }
+    let j = i + 1;
+    while (j < words.length && j - i < 3 && /^[\p{Lu}\p{N}]/u.test(words[j].text)) {
+      const gap = goal.slice(words[j - 1].at + words[j - 1].text.length, words[j].at);
+      if (!/^\s+$/.test(gap)) break;
+      j++;
+    }
+    found.push({ at: words[i].at, text: goal.slice(words[i].at, words[j - 1].at + words[j - 1].text.length).replace(/['’]s$/u, '') });
+    i = j;
   }
-  flush();
-  return dedupe(out);
+
+  found.sort((a, b) => a.at - b.at || b.text.length - a.text.length);
+  return dedupe(found.map((f) => trimPunct(f.text)));
 }
 
 /** The profile value that fits this field, if any. */

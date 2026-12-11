@@ -127,3 +127,38 @@ export async function waitForCard(page: Page, pattern: RegExp, timeout = 15_000)
     { timeout },
   );
 }
+
+/** Waits until the panel shows an item (card, page item or command) whose label matches `pattern`. */
+export async function waitForItem(page: Page, pattern: RegExp, timeout = 15_000): Promise<void> {
+  await page.waitForFunction(
+    ({ source, flags }) => {
+      const re = new RegExp(source, flags);
+      const root = document.querySelector('halfnod-overlay')?.shadowRoot;
+      return Array.from(root?.querySelectorAll<HTMLElement>('.hn-panel .hn-item') ?? []).some((n) => re.test(n.dataset.label ?? ''));
+    },
+    { source: pattern.source, flags: pattern.flags },
+    { timeout },
+  );
+}
+
+/** Label of the first page element (not a card, group or command) at the panel's current level. */
+export function firstLeaf(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const root = document.querySelector('halfnod-overlay')?.shadowRoot;
+    return root?.querySelector<HTMLElement>('.hn-panel .hn-item[data-kind="element"]')?.dataset.label ?? null;
+  });
+}
+
+/** Waits until the first page element at the top level is the one matching `pattern` (the tree's likeliest leaf). */
+export async function waitForFirstLeaf(page: Page, pattern: RegExp, timeout = 15_000): Promise<void> {
+  await page.waitForFunction(
+    ({ source, flags }) => {
+      const root = document.querySelector('halfnod-overlay')?.shadowRoot;
+      const crumb = root?.querySelector('.hn-panel .hn-crumb');
+      const leaf = root?.querySelector<HTMLElement>('.hn-panel .hn-item[data-kind="element"]');
+      return !crumb && new RegExp(source, flags).test(leaf?.dataset.label ?? '');
+    },
+    { source: pattern.source, flags: pattern.flags },
+    { timeout },
+  );
+}

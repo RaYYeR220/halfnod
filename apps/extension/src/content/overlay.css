@@ -152,6 +152,11 @@
   white-space: nowrap;
 }
 
+.hn-goal.has-goal {
+  color: var(--hn-fg);
+  font-weight: 700;
+}
+
 .hn-ai[data-ai='paused'],
 .hn-ai[data-ai='private'],
 .hn-ai[data-ai='excluded'] {
@@ -213,6 +218,23 @@
   gap: 10px;
 }
 
+/* Value cards: one confident action that also types or chooses its value. Rarely more than one. */
+.hn-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--hn-gap);
+}
+
+.hn-value {
+  border-color: var(--hn-fg-2);
+}
+
+/* Commands sit apart from the page so a person can tell "Next page" from a link on it. */
+.hn-commands {
+  padding-top: 10px;
+  border-top: 1px solid var(--hn-line);
+}
+
 .hn-item {
   position: relative;
   display: flex;
@@ -238,7 +260,8 @@
   font-weight: 700;
 }
 
-.hn-card:first-child {
+.hn-deck .hn-card:first-child,
+.hn-values[data-n='1'] .hn-card {
   font-size: var(--hn-card-1-text);
 }
 

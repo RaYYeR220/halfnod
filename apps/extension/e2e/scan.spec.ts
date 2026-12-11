@@ -1,16 +1,35 @@
 import { readFile } from 'node:fs/promises';
-import { TEST_INTERVAL_MS, activate, expect, litText, panelText, pressWhenLit, setSettings, test, waitForCard, waitForLit } from './harness';
+import {
+  TEST_INTERVAL_MS,
+  activate,
+  expect,
+  firstLeaf,
+  litText,
+  panelText,
+  pressWhenLit,
+  setSettings,
+  test,
+  waitForCard,
+  waitForFirstLeaf,
+  waitForItem,
+  waitForLit,
+} from './harness';
+
+const ADD = /^Add to cart$/;
 
 test.beforeEach(async ({ worker, server }) => {
-  await setSettings(worker, { intervalMs: TEST_INTERVAL_MS, loopsBeforePause: 0, apiBase: server.url, mode: 'halfnod', switches: 1 });
+  await setSettings(worker, { intervalMs: TEST_INTERVAL_MS, loopsBeforePause: 0, apiBase: server.url, mode: 'halfnod', ui: 'tree', switches: 1 });
 });
 
-test('one press on the predicted card adds to cart; row-column reaches it by rows', async ({ page, server, worker }) => {
+test('one press on the top prediction (the first tree leaf) adds to cart; row-column reaches it by rows', async ({ page, server, worker }) => {
   await page.goto(`${server.url}/shop.html`);
   await activate(page);
 
-  await waitForCard(page, /^Click "Add to cart"$/);
-  await pressWhenLit(page, /^Click "Add to cart"$/);
+  // The page tree is the top level: no deck, no "Something else", and the likeliest element is its first leaf.
+  await waitForFirstLeaf(page, ADD);
+  expect(await panelText(page)).not.toContain('Something else');
+  expect(await page.evaluate(() => document.querySelector('halfnod-overlay')?.shadowRoot?.querySelectorAll('.hn-card').length)).toBe(0);
+  await pressWhenLit(page, ADD);
   await expect(page.locator('#cart')).toHaveText('Cart (1)');
 
   const sent = server.requests.at(-1);
@@ -26,6 +45,16 @@ test('one press on the predicted card adds to cart; row-column reaches it by row
   await pressWhenLit(page, /^Row \d+: .*Add to cart/);
   await pressWhenLit(page, /^Add to cart$/);
   await expect(page.locator('#cart')).toHaveText('Cart (2)');
+});
+
+test('the deck UI is still there for comparison sessions', async ({ page, server, worker }) => {
+  await setSettings(worker, { ui: 'deck' });
+  await page.goto(`${server.url}/shop.html`);
+  await activate(page);
+  await waitForCard(page, /^Click "Add to cart"$/);
+  expect(await panelText(page)).toContain('Something else');
+  await pressWhenLit(page, /^Click "Add to cart"$/);
+  await expect(page.locator('#cart')).toHaveText('Cart (1)');
 });
 
 test('Space is the switch while on, and types normally into a field once paused', async ({ page, server }) => {
@@ -46,8 +75,8 @@ test('Space is the switch while on, and types normally into a field once paused'
 test('acts on the live button when the page re-renders it while scanning', async ({ page, server }) => {
   await page.goto(`${server.url}/rerender.html?every=300&onkey=rerender`);
   await activate(page);
-  await waitForCard(page, /^Click "Add to cart"$/);
-  await pressWhenLit(page, /^Click "Add to cart"$/);
+  await waitForItem(page, ADD);
+  await pressWhenLit(page, ADD);
   await expect(page.locator('#cart')).toHaveText('Cart (1)');
   await expect(page.locator('#removed')).toHaveText('Removed (0)');
 });
@@ -55,8 +84,8 @@ test('acts on the live button when the page re-renders it while scanning', async
 test('does nothing and rescans when the chosen button is gone', async ({ page, server }) => {
   await page.goto(`${server.url}/rerender.html?every=100000&onkey=vanish`);
   await activate(page);
-  await waitForCard(page, /^Click "Add to cart"$/);
-  await pressWhenLit(page, /^Click "Add to cart"$/);
+  await waitForItem(page, ADD);
+  await pressWhenLit(page, ADD);
   await expect.poll(() => panelText(page)).toContain('That part of the page changed');
   await expect(page.locator('#cart')).toHaveText('Cart (0)');
   await expect(page.locator('#removed')).toHaveText('Removed (0)');
@@ -77,7 +106,7 @@ test('when the API refuses, scanning goes on with local predictions', async ({ p
   await activate(page);
   await expect.poll(() => panelText(page)).toContain('AI paused — local predictions');
   expect(server.requests.length).toBeGreaterThan(0);
-  await expect.poll(() => page.evaluate(() => document.querySelectorAll('halfnod-overlay')[0]?.shadowRoot?.querySelectorAll('.hn-card').length)).toBeGreaterThan(0);
+  await expect.poll(() => firstLeaf(page)).not.toBeNull();
 });
 
 test('the background toggle turns Halfnod on, and it stays on after navigating', async ({ page, server, context, worker }) => {
@@ -101,10 +130,10 @@ test('the background toggle turns Halfnod on, and it stays on after navigating',
 test('a press message from the extension selects what is lit at the press time', async ({ page, server, worker }) => {
   await page.goto(`${server.url}/shop.html`);
   await activate(page);
-  await waitForCard(page, /^Click "Add to cart"$/);
+  await waitForFirstLeaf(page, ADD);
   const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ url: '*://127.0.0.1/*shop.html' }))[0]?.id);
-  await waitForLit(page, /^Click "Add to cart"$/, false);
-  await waitForLit(page, /^Click "Add to cart"$/, true);
+  await waitForLit(page, ADD, false);
+  await waitForLit(page, ADD, true);
   const reply = await worker.evaluate(
     (id) => chrome.tabs.sendMessage(id as number, { type: 'press', tPress: performance.timeOrigin + performance.now() }),
     tabId,
@@ -118,11 +147,11 @@ test('two switches: Tab moves the highlight, Space selects', async ({ page, serv
   await page.goto(`${server.url}/shop.html`);
   await activate(page);
   // Model refinements land when the scan wraps around, so keep moving until the card shows up.
-  for (let i = 0; i < 40 && (await litText(page)) !== 'Click "Add to cart"'; i++) {
+  for (let i = 0; i < 40 && (await litText(page)) !== 'Add to cart'; i++) {
     await page.keyboard.press('Tab');
     await page.waitForTimeout(40);
   }
-  expect(await litText(page)).toBe('Click "Add to cart"');
+  expect(await litText(page)).toBe('Add to cart');
   await page.keyboard.press('Space');
   await expect(page.locator('#cart')).toHaveText('Cart (1)');
 });
@@ -130,7 +159,7 @@ test('two switches: Tab moves the highlight, Space selects', async ({ page, serv
 test('the options page changes settings and exports the session log', async ({ page, server, context, worker }) => {
   await page.goto(`${server.url}/shop.html`);
   await activate(page);
-  await pressWhenLit(page, /^Click "Add to cart"$/);
+  await pressWhenLit(page, ADD);
   await expect(page.locator('#cart')).toHaveText('Cart (1)');
   await page.keyboard.press('Alt+Shift+KeyH');
   await expect.poll(() => page.evaluate(() => Boolean(document.querySelector('halfnod-overlay')))).toBe(false);
@@ -149,11 +178,12 @@ test('the options page changes settings and exports the session log', async ({ p
   const download = options.waitForEvent('download');
   await options.getByRole('button', { name: 'Export as JSON' }).click();
   const file = await (await download).path();
-  const exported = JSON.parse(await readFile(file, 'utf8')) as { format: string; events: { kind: string; label?: string }[] };
+  const exported = JSON.parse(await readFile(file, 'utf8')) as { format: string; events: { kind: string; label?: string; ui?: string }[] };
   expect(exported.format).toBe('halfnod-session/1');
   const kinds = new Set(exported.events.map((e) => e.kind));
   for (const k of ['activate', 'press', 'select', 'action', 'deactivate']) expect(kinds).toContain(k);
-  expect(exported.events.find((e) => e.kind === 'select')?.label).toBe('Click "Add to cart"');
+  expect(exported.events.find((e) => e.kind === 'select')?.label).toBe('Add to cart');
+  expect(exported.events.find((e) => e.kind === 'activate')?.ui).toBe('tree');
 
   const popup = await context.newPage();
   popup.on('pageerror', (e) => errors.push(e.message));

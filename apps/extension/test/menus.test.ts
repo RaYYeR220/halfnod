@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMMAND, SOMETHING_ELSE_ID, type El, type LlmRanking, type ScanItem } from '@halfnod/engine';
 import {
   ITEM,
+  VALUE_CARD_TAU,
   actionLabel,
   actionRepr,
   buildDeck,
@@ -17,6 +18,9 @@ import {
   profileValues,
   rowColMenu,
   rowItems,
+  treeMenu,
+  valueCards,
+  valueItems,
   vocabulary,
 } from '../src/content/menus';
 
@@ -100,10 +104,24 @@ describe('page tree and rows', () => {
     expect(pageTreeItems(els, [1, 1, 1, 1, 1, 1], { top: 5000, bottom: 6000, left: 0, right: 1280 })).toEqual([]);
   });
 
-  it('puts the deck first, the page tree under Something else, then the commands', () => {
+  it('deck UI: the deck first, the page tree under Something else, then the commands', () => {
     const deck = deckItems(els, buildDeck(els, [0, 0, 0, 1, 0, 0], none));
     const menu = halfnodMenu(deck, pageTreeItems(els, [1, 1, 1, 1, 1, 1], region));
     expect(menu.map((it) => it.id)).toEqual(['deck:0', SOMETHING_ELSE_ID, COMMAND.nextPage, COMMAND.back, COMMAND.pause, COMMAND.goal, COMMAND.keyboard]);
+  });
+
+  it('tree UI: value cards, then the page tree at the top level, then the commands', () => {
+    const tree = pageTreeItems(els, [0.05, 0.05, 0.05, 0.75, 0.05, 0.05], region);
+    const menu = treeMenu([], tree);
+    expect(menu.some((it) => it.id === SOMETHING_ELSE_ID)).toBe(false);
+    expect(menu.slice(-5).map((it) => it.id)).toEqual([COMMAND.nextPage, COMMAND.back, COMMAND.pause, COMMAND.goal, COMMAND.keyboard]);
+    // The likeliest element is a top-level leaf, and the first one: one press reaches it.
+    const firstLeaf = menu.find((it) => !it.children);
+    expect(firstLeaf).toMatchObject({ kind: 'element', elId: 'e3', label: 'Add to cart' });
+    const cards = valueItems(els, [{ label: 'Type "boots" into Search products', steps: [{ idx: 1, op: 'TYPE', value: 'boots' }] }]);
+    const withCard = treeMenu(cards, tree);
+    expect(withCard[0]).toMatchObject({ id: 'value:0', kind: 'value', elId: 'e1' });
+    expect(withCard.slice(1, 1 + tree.length)).toEqual(tree);
   });
 
   it('builds row-column menus with rows named by their contents', () => {
@@ -118,8 +136,12 @@ describe('page tree and rows', () => {
 describe('chips', () => {
   const profile = { name: 'Ada Lovelace', email: 'ada@example.com', phone: '+44 20 7946 0000', address: '12 Analytical Row, London' };
 
-  it('pulls quoted strings, numbers and names out of the goal', () => {
+  it('pulls quoted strings, dates, numbers and names out of the goal', () => {
     expect(goalValues('Find "red dress" under 50 dollars in New York')).toEqual(['red dress', '50', 'New York']);
+    expect(goalValues('Find a private room in New York for 1 April for 2 adults')).toEqual(['New York', '1 April', '1', 'April', '2']);
+    expect(goalValues('restaurants in Paris')).toEqual(['Paris']);
+    expect(goalValues('reserve a table in Paris for 2')).toEqual(['Paris', '2']);
+    expect(goalValues('Check the status of train S92. The email is x')).toEqual(['S92']);
     expect(goalValues(null)).toEqual([]);
   });
 
@@ -178,5 +200,66 @@ describe('goal menu', () => {
     const items = goalMenuItems(['Buy red boots', 'Track my order'], true, false);
     expect(items.map((it) => it.label)).toEqual(['Buy red boots', 'Track my order', 'Type a goal…', 'Clear goal', 'Start task', 'Cancel']);
     expect(goalMenuItems([], false, true).map((it) => it.id)).toEqual([ITEM.goalType, ITEM.taskStop, ITEM.goalCancel]);
+  });
+});
+
+describe('value cards', () => {
+  const search = el('s', 'input', 'Search restaurants', 200, 10, { inputType: 'search', label: 'Search restaurants' });
+  const guests = el('g', 'input', 'Guests', 200, 60, { inputType: 'number', label: 'Guests' });
+  const country = el('c', 'select', 'Country', 200, 110);
+  const go = el('b', 'button', 'Search', 400, 10);
+  const page = [search, guests, country, go];
+  const ranking = (over: Partial<LlmRanking> = {}): LlmRanking => ({ order: [], probs: [], values: {}, macros: [], status: 'ok', ...over });
+
+  it(`shows a card only when its element's blended probability is at least ${VALUE_CARD_TAU}`, () => {
+    expect(VALUE_CARD_TAU).toBe(0.5);
+    const at = (p: number) => valueCards(page, [p, (1 - p) / 3, (1 - p) / 3, (1 - p) / 3], null, 'restaurants in Paris');
+    expect(at(0.5).map((c) => c.label)).toEqual(['Type "Paris" into Search restaurants']);
+    expect(at(0.49)).toEqual([]);
+    expect(at(0.9)[0].steps).toEqual([{ idx: 0, op: 'TYPE', value: 'Paris' }]);
+    expect(valueCards(page, [0.6, 0.2, 0.1, 0.1], null, 'restaurants in Paris', { tau: 0.7 })).toEqual([]);
+  });
+
+  it('needs a value: no goal and no model value means no card, and plain clicks never get one', () => {
+    expect(valueCards(page, [0.8, 0.1, 0.05, 0.05], null, null)).toEqual([]);
+    expect(valueCards(page, [0.05, 0.05, 0.05, 0.85], ranking(), 'restaurants in Paris')).toEqual([]);
+  });
+
+  it("takes the model's value first, then the goal's; numbers only go into number fields", () => {
+    const llm = ranking({ values: { 0: ['paris restaurants'] } });
+    expect(valueCards(page, [0.7, 0.1, 0.1, 0.1], llm, 'restaurants in Paris')[0].label).toBe('Type "paris restaurants" into Search restaurants');
+    expect(valueCards(page, [0.1, 0.7, 0.1, 0.1], null, 'reserve a table in Paris for 2')[0].steps).toEqual([{ idx: 1, op: 'TYPE', value: '2' }]);
+    expect(valueCards(page, [0.1, 0.7, 0.1, 0.1], null, 'restaurants in Paris')).toEqual([]);
+  });
+
+  it("chooses only a select's real options, written as the page writes them", () => {
+    const options = () => ['Choose', 'France', 'Germany'];
+    const llm = ranking({ values: { 2: ['germany'] } });
+    expect(valueCards(page, [0.1, 0.1, 0.7, 0.1], llm, null, { options })[0]).toEqual({
+      label: 'Choose "Germany" in Country',
+      steps: [{ idx: 2, op: 'SELECT', value: 'Germany' }],
+    });
+    expect(valueCards(page, [0.1, 0.1, 0.7, 0.1], ranking({ values: { 2: ['Spain'] } }), null, { options })).toEqual([]);
+  });
+
+  it('leaves out a card that would type what the field already holds', () => {
+    expect(valueCards(page, [0.8, 0.1, 0.05, 0.05], null, 'restaurants in Paris', { current: () => ' paris ' })).toEqual([]);
+  });
+
+  it("adds the model's macros that start at a confident element, at most three cards", () => {
+    const llm = ranking({
+      values: { 0: ['Paris'] },
+      macros: [
+        { label: 'Search Paris', actions: [{ idx: 0, op: 'TYPE', value: 'Paris' }, { idx: 3, op: 'CLICK' }] },
+        { label: 'Search Paris restaurants', actions: [{ idx: 0, op: 'TYPE', value: 'Paris restaurants' }, { idx: 3, op: 'CLICK' }] },
+        { label: 'Elsewhere', actions: [{ idx: 1, op: 'TYPE', value: '2' }, { idx: 3, op: 'CLICK' }] },
+        { label: 'One step', actions: [{ idx: 0, op: 'TYPE', value: 'Paris' }] },
+      ],
+    });
+    const cards = valueCards(page, [0.8, 0.1, 0.05, 0.05], llm, null);
+    expect(cards.map((c) => c.label)).toEqual(['Search Paris', 'Search Paris restaurants', 'Type "Paris" into Search restaurants']);
+    expect(cards[0].steps).toEqual([{ idx: 0, op: 'TYPE', value: 'Paris' }, { idx: 3, op: 'CLICK' }]);
+    expect(valueCards(page, [0.8, 0.1, 0.05, 0.05], llm, null, { max: 1 })).toHaveLength(1);
+    expect(valueCards(page, [0.8, 0.1, 0.05, 0.05], { ...llm, status: 'malformed' }, null)).toEqual([]);
   });
 });

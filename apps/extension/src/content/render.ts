@@ -1,11 +1,13 @@
 import type { Mode, ScanItem } from '@halfnod/engine';
 import type { AiState } from '../shared/messages';
+import type { MenuUi } from '../shared/settings';
 
 export type FlowKind = 'main' | 'chips' | 'keyboard' | 'goal';
 
 export interface PanelView {
   flow: FlowKind;
   mode: Mode;
+  ui: MenuUi;
   switches: 1 | 2;
   /** Breadcrumb for the current level ("Something else", "Type into Search"); empty at the top. */
   title: string;
@@ -62,24 +64,40 @@ function itemNode(doc: Document, item: ScanItem, i: number, cls: string): HTMLEl
   node.dataset.kind = item.kind;
   node.dataset.label = item.label;
   if (item.kind === 'deck') node.append(el(doc, 'span', 'hn-num', `Card ${i + 1}`));
+  if (item.kind === 'value') node.append(el(doc, 'span', 'hn-num', 'Suggested'));
   const label = el(doc, 'span', 'hn-label', item.label);
   if (item.children && item.children.length > 0) label.classList.add('hn-opens');
   node.append(label, el(doc, 'span', 'hn-now', 'Now'));
   return node;
 }
 
+/** Cards first (the deck, or confident value cards), then the page or the choices, then the commands. */
 function itemsBlock(doc: Document, items: ScanItem[]): HTMLElement[] {
-  const deck = items.map((it, i) => [it, i] as const).filter(([it]) => it.kind === 'deck');
-  const rest = items.map((it, i) => [it, i] as const).filter(([it]) => it.kind !== 'deck');
+  const indexed = items.map((it, i) => [it, i] as const);
+  const deck = indexed.filter(([it]) => it.kind === 'deck');
+  const values = indexed.filter(([it]) => it.kind === 'value');
+  const rest = indexed.filter(([it]) => it.kind !== 'deck' && it.kind !== 'value' && it.kind !== 'command');
+  const commands = indexed.filter(([it]) => it.kind === 'command');
   const blocks: HTMLElement[] = [];
   if (deck.length > 0) {
     const box = el(doc, 'div', 'hn-deck');
     for (const [it, i] of deck) box.append(itemNode(doc, it, i, 'hn-card'));
     blocks.push(box);
   }
+  if (values.length > 0) {
+    const box = el(doc, 'div', 'hn-values');
+    box.dataset.n = String(values.length);
+    for (const [it, i] of values) box.append(itemNode(doc, it, i, 'hn-card hn-value'));
+    blocks.push(box);
+  }
   if (rest.length > 0) {
     const box = el(doc, 'div', 'hn-list');
     for (const [it, i] of rest) box.append(itemNode(doc, it, i, it.kind === 'chip' ? 'hn-chip' : 'hn-pill'));
+    blocks.push(box);
+  }
+  if (commands.length > 0) {
+    const box = el(doc, 'div', rest.length > 0 || deck.length > 0 || values.length > 0 ? 'hn-list hn-commands' : 'hn-list');
+    for (const [it, i] of commands) box.append(itemNode(doc, it, i, 'hn-pill'));
     blocks.push(box);
   }
   return blocks;
@@ -125,6 +143,7 @@ function structureKey(v: PanelView): string {
   return [
     v.flow,
     v.mode,
+    v.ui,
     v.switches,
     v.title,
     v.busy ?? '',
@@ -154,7 +173,7 @@ export function renderPanel(panel: HTMLElement, v: PanelView): void {
     status.append(
       el(doc, 'span', 'hn-brand', 'Halfnod'),
       el(doc, 'span', 'hn-mode', `${MODE_TEXT[v.mode]} · ${v.switches === 2 ? '2 switches' : '1 switch'}`),
-      el(doc, 'span', 'hn-goal', v.goal ? `Goal: ${v.goal}` : 'Goal: none'),
+      el(doc, 'span', v.goal ? 'hn-goal has-goal' : 'hn-goal', v.goal ? `Goal: ${v.goal}` : 'Goal: none'),
     );
     if (v.taskRunning) status.append(el(doc, 'span', 'hn-task', 'Task running'));
     const ai = el(doc, 'span', 'hn-ai', AI_TEXT[v.ai]);

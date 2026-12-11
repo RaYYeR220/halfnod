@@ -1,4 +1,5 @@
-export type ItemKind = 'deck' | 'element' | 'group' | 'chip' | 'key' | 'command';
+/** 'value': a confident action that also types or chooses a value (or a model macro), shown above the page tree. */
+export type ItemKind = 'deck' | 'value' | 'element' | 'group' | 'chip' | 'key' | 'command';
 
 /** One scan position. Items with non-empty `children` are groups the scanner descends into. */
 export interface ScanItem {

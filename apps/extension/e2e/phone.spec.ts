@@ -1,5 +1,5 @@
 import { chromium, type Browser, type BrowserContext, type Page, type Worker } from '@playwright/test';
-import { WEBRTC_ARGS, activate, expect, panelText, setSettings, test, waitForCard, waitForLit } from './harness';
+import { WEBRTC_ARGS, activate, expect, panelText, setSettings, test, waitForFirstLeaf, waitForItem, waitForLit } from './harness';
 import type {} from './phone-harness';
 
 /**
@@ -10,8 +10,7 @@ import type {} from './phone-harness';
 /** Shorter than the injected delay: an uncorrected press would land on a later item. */
 const INTERVAL_MS = 250;
 const DELAY_MS = 300;
-const CARD = /^Click "Add to cart"$/;
-
+const ADD = /^Add to cart$/;
 
 interface PhoneLinkStatus {
   state: string;
@@ -80,9 +79,9 @@ test('a phone press that arrives 300 ms late selects what was lit when it was pr
   await page.bringToFront();
   await page.goto(`${server.url}/shop.html`);
   await activate(page);
-  await waitForCard(page, CARD);
-  await waitForLit(page, CARD, false);
-  await waitForLit(page, CARD, true);
+  await waitForFirstLeaf(page, ADD);
+  await waitForLit(page, ADD, false);
+  await waitForLit(page, ADD, true);
   // Pressed now, delivered 300 ms later: by then the highlight has moved past the card.
   await phone.evaluate((d) => window.phone.press(d), DELAY_MS);
   await expect(page.locator('#cart')).toHaveText('Cart (1)');
@@ -108,7 +107,7 @@ test('a dropped phone pauses scanning, the keyboard still works, and the phone c
   await page.bringToFront();
   await page.goto(`${server.url}/shop.html`);
   await activate(page);
-  await waitForCard(page, CARD);
+  await waitForItem(page, ADD);
   expect(await isPaused(page)).toBe(false);
 
   // The phone's screen locks: its page says bye and lets go of the link.

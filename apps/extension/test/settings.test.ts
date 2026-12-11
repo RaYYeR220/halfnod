@@ -9,6 +9,7 @@ describe('settings', () => {
     const s = normalizeSettings({ intervalMs: 'fast', mode: 'other', switches: 3, pressKeys: [], apiBase: 'ftp://x', ai: 'yes' });
     expect(s.intervalMs).toBe(1000);
     expect(s.mode).toBe('halfnod');
+    expect(s.ui).toBe('tree');
     expect(s.switches).toBe(1);
     expect(s.pressKeys).toEqual(['Space', 'Enter']);
     expect(s.apiBase).toBe(DEFAULT_API_BASE);
@@ -16,7 +17,9 @@ describe('settings', () => {
   });
 
   it('clamps timing and keeps valid choices', () => {
-    const s = normalizeSettings({ intervalMs: 20, longPressMs: 99999, mode: 'rowcol', switches: 2, apiBase: 'http://127.0.0.1:3000/' });
+    const s = normalizeSettings({ intervalMs: 20, longPressMs: 99999, mode: 'rowcol', ui: 'deck', switches: 2, apiBase: 'http://127.0.0.1:3000/' });
+    expect(s.ui).toBe('deck');
+    expect(normalizeSettings({ ui: 'cards' }).ui).toBe('tree');
     expect(s.intervalMs).toBe(100);
     expect(s.longPressMs).toBe(5000);
     expect(s.mode).toBe('rowcol');

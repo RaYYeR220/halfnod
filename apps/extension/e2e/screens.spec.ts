@@ -30,7 +30,7 @@ async function hold(page: Page): Promise<void> {
 
 test('overlay screenshots', async ({ page, server, worker }) => {
   test.setTimeout(180_000);
-  await setSettings(worker, { intervalMs: 700, loopsBeforePause: 0, apiBase: server.url, mode: 'halfnod', switches: 1 });
+  await setSettings(worker, { intervalMs: 700, loopsBeforePause: 0, apiBase: server.url, mode: 'halfnod', ui: 'deck', switches: 1 });
   await page.goto(`${server.url}/shop.html`);
   await worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ url: '*://127.0.0.1/*' });

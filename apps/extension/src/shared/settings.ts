@@ -7,10 +7,18 @@ export interface Profile {
   address: string;
 }
 
+/**
+ * Halfnod's top-level menu. 'tree': value cards only when confident, then the page's scan tree (the
+ * default). 'deck': the three-card deck, then "Something else" (kept for A/B field sessions).
+ */
+export type MenuUi = 'tree' | 'deck';
+
 export interface Settings {
   /** How long each item stays highlighted. */
   intervalMs: number;
   mode: Mode;
+  /** Which Halfnod menu (row-column mode ignores it). */
+  ui: MenuUi;
   /** 1 = auto-scan with one switch; 2 = one switch moves, the other selects. */
   switches: 1 | 2;
   /** KeyboardEvent.code values that act as the (select) switch. */
@@ -59,6 +67,7 @@ const LIMITS = {
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
   intervalMs: 1000,
   mode: 'halfnod',
+  ui: 'tree',
   switches: 1,
   pressKeys: ['Space', 'Enter'],
   nextKeys: ['Tab'],
@@ -125,6 +134,7 @@ export function normalizeSettings(raw: unknown): Settings {
   return {
     intervalMs: num(r.intervalMs, LIMITS.intervalMs, d.intervalMs),
     mode: r.mode === 'rowcol' ? 'rowcol' : 'halfnod',
+    ui: r.ui === 'deck' ? 'deck' : 'tree',
     switches: r.switches === 2 || r.switches === '2' ? 2 : 1,
     pressKeys: codes(r.pressKeys, d.pressKeys),
     nextKeys: codes(r.nextKeys, d.nextKeys),

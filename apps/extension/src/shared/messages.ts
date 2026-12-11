@@ -1,6 +1,7 @@
 import type { El, LlmRanking, Mode } from '@halfnod/engine';
 import type { LogEvent } from './log';
 import type { PhoneLink, PhoneStatus } from './phone';
+import type { MenuUi } from './settings';
 
 /** Body of POST {apiBase}/api/rank. */
 export interface RankBody {
@@ -68,6 +69,7 @@ export type AiState = 'on' | 'thinking' | 'paused' | 'private' | 'excluded' | 'o
 export interface ContentStatus {
   active: boolean;
   mode: Mode;
+  ui: MenuUi;
   switches: 1 | 2;
   paused: boolean;
   ai: AiState;

@@ -34,10 +34,14 @@ import {
   profileValues,
   rowColMenu,
   rowItems,
+  treeMenu,
+  valueCards,
+  valueItems,
   vocabulary,
   type DeckCard,
   type PlanStep,
   type Region,
+  type ValueCardOptions,
 } from './menus';
 import { createOverlay, type Overlay } from './overlay';
 import { renderMarks, renderPanel, type FlowKind, type Mark, type PanelView } from './render';
@@ -279,11 +283,34 @@ export function createController(deps: ControllerDeps): Controller {
     return blend(local, llm, tab.goal);
   }
 
+  function nodeAt(idx: number): Element | null {
+    const el = h.els[idx];
+    return el ? (h.nodes.get(el.id) ?? null) : null;
+  }
+
+  const cardContext: ValueCardOptions = {
+    options(idx) {
+      const node = nodeAt(idx);
+      if (node?.localName !== 'select') return null;
+      return Array.from((node as HTMLSelectElement).options)
+        .map((o) => o.text.trim())
+        .filter(Boolean);
+    },
+    current(idx) {
+      const node = nodeAt(idx);
+      if (!node) return null;
+      if (node.localName === 'select') return (node as HTMLSelectElement).selectedOptions[0]?.text ?? null;
+      return readValue(node);
+    },
+  };
+
   function mainMenu(): ScanItem[] {
     const r = region();
     if (settings.mode === 'rowcol') return rowColMenu(rowItems(h.els, r));
     const p = probs();
-    return halfnodMenu(deckItems(h.els, buildDeck(h.els, p, llm)), pageTreeItems(h.els, p, r));
+    const tree = pageTreeItems(h.els, p, r);
+    if (settings.ui === 'deck') return halfnodMenu(deckItems(h.els, buildDeck(h.els, p, llm)), tree);
+    return treeMenu(valueItems(h.els, valueCards(h.els, p, llm, tab.goal, cardContext)), tree);
   }
 
   function load(items: ScanItem[]): void {
@@ -628,7 +655,7 @@ export function createController(deps: ControllerDeps): Controller {
   function onLeaf(item: ScanItem): void {
     switch (flow.kind) {
       case 'main':
-        if (item.kind === 'deck') void run((item.payload as DeckCard).steps, h.els);
+        if (item.kind === 'deck' || item.kind === 'value') void run((item.payload as DeckCard).steps, h.els);
         else if (item.kind === 'element') actOnElement(item.elId);
         else if (item.kind === 'command') command(item.id);
         return;
@@ -675,9 +702,15 @@ export function createController(deps: ControllerDeps): Controller {
     }
   }
 
-  /** Labels of keys and value chips would spell out what was typed, so the log leaves them out. */
+  /**
+   * Labels of keys, value chips and cards that type a value would spell out what was typed (or the goal
+   * it came from), so the log leaves them out.
+   */
   function loggable(item: ScanItem | undefined): string | undefined {
     if (!item || flow.kind === 'keyboard' || flow.kind === 'chips' || item.kind === 'key' || item.kind === 'chip') return undefined;
+    if ((item.kind === 'deck' || item.kind === 'value') && (item.payload as DeckCard | undefined)?.steps.some((st) => st.value !== undefined)) {
+      return undefined;
+    }
     return item.label;
   }
 
@@ -753,22 +786,53 @@ export function createController(deps: ControllerDeps): Controller {
     }
     if (flow.kind !== 'main') return out;
     const rowcolTop = settings.mode === 'rowcol' && st.path.length === 0;
+    // Page items are numbered as the panel lists them, after any cards.
+    const cards = st.level.filter((it) => it.kind === 'deck' || it.kind === 'value').length;
     st.level.forEach((item, i) => {
       if (item.kind === 'command' || item.id === SOMETHING_ELSE_ID) return;
-      const ids = item.kind === 'deck' ? (item.elId ? [item.elId] : []) : leafIds(item);
+      const card = item.kind === 'deck' || item.kind === 'value';
+      const ids = card ? (item.elId ? [item.elId] : []) : leafIds(item);
       const r = unionRect(ids);
       if (!r || !onScreen(r)) return;
+      const n = i - cards + 1;
       const tag =
-        item.kind === 'deck' ? `Card ${i + 1}` : item.kind === 'group' ? (rowcolTop ? `Row ${i + 1}` : `Group ${i + 1}`) : String(i + 1);
+        item.kind === 'deck'
+          ? `Card ${i + 1}`
+          : item.kind === 'value'
+            ? 'Suggested'
+            : item.kind === 'group'
+              ? rowcolTop
+                ? `Row ${i + 1}`
+                : `Group ${n}`
+              : String(n);
       out.push({ x: r.left, y: r.top, w: r.width, h: r.height, tag, lit: i === st.index && !st.paused && !busy });
     });
-    return out;
+    return mergeMarks(out);
+  }
+
+  /**
+   * A value card and the tree leaf for the same element outline the same box: one outline carries both
+   * tags. The lit outline is drawn last so nothing covers its tag.
+   */
+  function mergeMarks(marks: Mark[]): Mark[] {
+    const byBox = new Map<string, Mark>();
+    for (const m of marks) {
+      const key = `${Math.round(m.x)},${Math.round(m.y)},${Math.round(m.w)},${Math.round(m.h)}`;
+      const seen = byBox.get(key);
+      if (seen) {
+        seen.tag = `${seen.tag} · ${m.tag}`;
+        seen.lit ||= m.lit;
+      } else byBox.set(key, { ...m });
+    }
+    const merged = [...byBox.values()];
+    return [...merged.filter((m) => !m.lit), ...merged.filter((m) => m.lit)];
   }
 
   function view(st: ScanState): PanelView {
     const v: PanelView = {
       flow: flow.kind as FlowKind,
       mode: settings.mode,
+      ui: settings.ui,
       switches: settings.switches,
       title: titleOf(st),
       items: st.level,
@@ -899,7 +963,7 @@ export function createController(deps: ControllerDeps): Controller {
       pageKey = '';
       ai = aiBlocked() ?? 'on';
       watch(true);
-      deps.log.log('activate', { mode: settings.mode, switches: settings.switches, intervalMs: settings.intervalMs });
+      deps.log.log('activate', { mode: settings.mode, ui: settings.ui, switches: settings.switches, intervalMs: settings.intervalMs });
       refresh(true);
       loadMain();
       draw();
@@ -1012,11 +1076,15 @@ export function createController(deps: ControllerDeps): Controller {
 
     setSettings(s) {
       const rescan = s.mode !== settings.mode || s.switches !== settings.switches || s.intervalMs !== settings.intervalMs || s.loopsBeforePause !== settings.loopsBeforePause;
+      const menuChanged = s.ui !== settings.ui;
       settings = s;
       if (!active) return;
       if (rescan) {
         scanner = makeScanner();
-        deps.log.log('mode', { mode: s.mode, switches: s.switches, intervalMs: s.intervalMs });
+        flow = { kind: 'main' };
+      }
+      if (rescan || menuChanged) {
+        deps.log.log('mode', { mode: s.mode, ui: s.ui, switches: s.switches, intervalMs: s.intervalMs });
         flow = { kind: 'main' };
       }
       ai = aiBlocked() ?? (ai === 'paused' || ai === 'thinking' ? ai : 'on');
@@ -1029,6 +1097,7 @@ export function createController(deps: ControllerDeps): Controller {
       return {
         active,
         mode: settings.mode,
+        ui: settings.ui,
         switches: settings.switches,
         paused: active ? scanner.state().paused : false,
         ai,

@@ -158,6 +158,17 @@ function Options() {
           </label>
         </div>
         <div class="field">
+          <span>Halfnod menu</span>
+          <label class="choice">
+            <input type="radio" name="ui" checked={s.ui === 'tree'} onChange={() => update({ ui: 'tree' })} />
+            Page scan, with a value card on top when Halfnod is confident
+          </label>
+          <label class="choice">
+            <input type="radio" name="ui" checked={s.ui === 'deck'} onChange={() => update({ ui: 'deck' })} />
+            Three-card deck, then the page (for comparison sessions)
+          </label>
+        </div>
+        <div class="field">
           <span>Switches</span>
           <label class="choice">
             <input type="radio" name="switches" checked={s.switches === 1} onChange={() => update({ switches: 1 })} />
