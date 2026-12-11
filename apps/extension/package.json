@@ -12,7 +12,8 @@
     "test": "vitest run",
     "e2e": "wxt build --mode e2e && playwright test",
     "typecheck": "wxt prepare && tsc --noEmit",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare",
+    "bench:live": "wxt build --mode e2e && playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
     "@halfnod/engine": "workspace:*",
