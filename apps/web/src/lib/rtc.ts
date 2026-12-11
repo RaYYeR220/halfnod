@@ -69,9 +69,15 @@ export type LinkMsg =
   /** t: phone clock (performance.timeOrigin + performance.now()) at the press. */
   | { type: 'press'; t: number; seq: number }
   | { type: 'hello'; role: Role; v: number }
-  | { type: 'bye'; reason: ByeReason };
+  | { type: 'bye'; reason: ByeReason }
+  /** What the person wants to do, said on the phone (dictation), as a short text. */
+  | { type: 'goal'; text: string };
 
 const LINK_MAX_CHARS = 512;
+/** Longest goal text, in characters. */
+export const GOAL_MAX_CHARS = 300;
+/** A goal message may carry escaped characters, so its JSON can be longer than the text. */
+const GOAL_LINK_MAX_CHARS = 4096;
 const BYE_REASONS: readonly ByeReason[] = ['unpair', 'hidden', 'closed', 'replaced'];
 
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e15;
@@ -92,10 +98,31 @@ function record(raw: unknown, maxChars: number): Record<string, unknown> | null 
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
+/**
+ * A goal as it may travel and be used: a string of at most GOAL_MAX_CHARS characters, control characters
+ * and runs of whitespace turned into single spaces, trimmed; null when nothing is left or it is too long.
+ */
+export function cleanGoalText(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > GOAL_MAX_CHARS) return null;
+  const text = raw.replace(/[\u0000-\u001f\u007f\s]+/gu, ' ').trim();
+  return text ? text : null;
+}
+
+/** Cuts a dictated text to GOAL_MAX_CHARS, at a word boundary when there is one. */
+export function clampGoalText(text: string): string {
+  const t = text.replace(/\s+/g, ' ').trim();
+  if (t.length <= GOAL_MAX_CHARS) return t;
+  const cut = t.slice(0, GOAL_MAX_CHARS);
+  const space = cut.lastIndexOf(' ');
+  return (space > GOAL_MAX_CHARS / 2 ? cut.slice(0, space) : cut).trim();
+}
+
 /** A data channel message (JSON text or object) checked field by field; null when it is not one of ours. */
 export function parseLinkMsg(raw: unknown): LinkMsg | null {
-  const r = record(raw, LINK_MAX_CHARS);
+  const r = record(raw, GOAL_LINK_MAX_CHARS);
   if (!r) return null;
+  // Only a goal carries text: every other message stays small.
+  if (r.type !== 'goal' && typeof raw === 'string' && raw.length > LINK_MAX_CHARS) return null;
   switch (r.type) {
     case 'ping':
       return isCount(r.id) && isTime(r.t0) ? { type: 'ping', id: r.id, t0: r.t0 } : null;
@@ -107,6 +134,10 @@ export function parseLinkMsg(raw: unknown): LinkMsg | null {
       return isRole(r.role) && isCount(r.v) ? { type: 'hello', role: r.role, v: r.v } : null;
     case 'bye':
       return isBye(r.reason) ? { type: 'bye', reason: r.reason } : null;
+    case 'goal': {
+      const text = cleanGoalText(r.text);
+      return text ? { type: 'goal', text } : null;
+    }
     default:
       return null;
   }
@@ -710,6 +741,8 @@ export interface HostPress {
 export interface HostOptions extends Common {
   onStatus?(s: HostStatus): void;
   onPress?(p: HostPress): void;
+  /** A goal said on the phone, already checked by cleanGoalText. */
+  onGoal?(text: string): void;
 }
 
 export interface Host {
@@ -845,7 +878,8 @@ export function createHost(opts: HostOptions): Host {
             offsetMs: clock?.offsetMs ?? null,
             rttMs: clock?.rttMs ?? null,
           });
-        } else if (m.type === 'bye') lost(a);
+        } else if (m.type === 'goal') opts.onGoal?.(m.text);
+        else if (m.type === 'bye') lost(a);
       },
       dead: () => lost(a),
     });
@@ -959,6 +993,8 @@ export interface RemoteOptions extends Common {
 export interface Remote {
   /** Sends a press made at t (this clock, epoch ms); false when there is no link right now. */
   press(t?: number): boolean;
+  /** Sends a goal (cut to GOAL_MAX_CHARS); false when there is no link right now or nothing to send. */
+  goal(text: string): boolean;
   /** The page is hidden: say bye and let go of the link. */
   pause(): void;
   /** The page is visible again: reconnect. */
@@ -1166,6 +1202,11 @@ export function createRemote(opts: RemoteOptions): Remote {
     press(t = now()) {
       const l = link();
       return l !== null && l.isOpen() && l.send({ type: 'press', t, seq: ++pressSeq });
+    },
+    goal(text) {
+      const l = link();
+      const clean = cleanGoalText(clampGoalText(text));
+      return clean !== null && l !== null && l.isOpen() && l.send({ type: 'goal', text: clean });
     },
     pause() {
       if (idle()) return;

@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  GOAL_MAX_CHARS,
   attemptRoom,
+  clampGoalText,
+  cleanGoalText,
   correctPress,
   createHost,
   createRemote,
@@ -72,6 +75,43 @@ describe('link messages', () => {
     for (const raw of bad) expect(parseLinkMsg(raw), JSON.stringify(raw)).toBeNull();
   });
 
+  it('accepts a goal of up to 300 characters, tidied', () => {
+    expect(parseLinkMsg({ type: 'goal', text: 'reserve a table in Paris for 2' })).toEqual({ type: 'goal', text: 'reserve a table in Paris for 2' });
+    expect(parseLinkMsg(JSON.stringify({ type: 'goal', text: '  restaurants\n in\tParis \u0007 ' }))).toEqual({ type: 'goal', text: 'restaurants in Paris' });
+    const longest = 'a'.repeat(GOAL_MAX_CHARS);
+    expect(parseLinkMsg(JSON.stringify({ type: 'goal', text: longest }))).toEqual({ type: 'goal', text: longest });
+    // Escaped quotes make the JSON longer than other messages may be; the text still counts.
+    const quoted = '"'.repeat(GOAL_MAX_CHARS);
+    expect(parseLinkMsg(JSON.stringify({ type: 'goal', text: quoted }))).toEqual({ type: 'goal', text: quoted });
+  });
+
+  it('rejects goals that are empty, too long or not text', () => {
+    const bad: unknown[] = [
+      { type: 'goal' },
+      { type: 'goal', text: '' },
+      { type: 'goal', text: '   \n ' },
+      { type: 'goal', text: 42 },
+      { type: 'goal', text: ['Paris'] },
+      { type: 'goal', text: 'a'.repeat(GOAL_MAX_CHARS + 1) },
+      JSON.stringify({ type: 'goal', text: 'b'.repeat(5000) }),
+    ];
+    for (const raw of bad) expect(parseLinkMsg(raw), JSON.stringify(raw).slice(0, 80)).toBeNull();
+    // Only goals may be long: a press padded past 512 characters is still refused.
+    expect(parseLinkMsg(JSON.stringify({ type: 'press', t: 1, seq: 1, pad: 'x'.repeat(1000) }))).toBeNull();
+  });
+
+  it('cleans and cuts goal text the same way on both ends', () => {
+    expect(cleanGoalText(' a\u0000b ')).toBe('a b');
+    expect(cleanGoalText(null)).toBeNull();
+    const words = Array.from({ length: 80 }, (_, i) => `word${i}`).join(' ');
+    const cut = clampGoalText(words);
+    expect(cut.length).toBeLessThanOrEqual(GOAL_MAX_CHARS);
+    expect(words.startsWith(cut)).toBe(true);
+    expect(cut.endsWith(' ')).toBe(false);
+    expect(words.slice(cut.length, cut.length + 1)).toBe(' ');
+    expect(clampGoalText('x'.repeat(400))).toHaveLength(GOAL_MAX_CHARS);
+  });
+
   it('checks signaling messages', () => {
     expect(parseSignalMsg({ kind: 'hello', id: 'abcdefgh.1', peer: 'abcdefgh', epoch: 0 })).toEqual({ kind: 'hello', id: 'abcdefgh.1', peer: 'abcdefgh', epoch: 0 });
     expect(parseSignalMsg({ kind: 'offer', id: 'abcdefgh.2', sdp: 'v=0' })).toEqual({ kind: 'offer', id: 'abcdefgh.2', sdp: 'v=0' });
@@ -137,7 +177,7 @@ interface Rig {
   net: FakeNet;
   log: SignalLog;
   room: string;
-  hosts: { host: Host; statuses: HostStatus[]; presses: HostPress[] }[];
+  hosts: { host: Host; statuses: HostStatus[]; presses: HostPress[]; goals: string[] }[];
   phones: { remote: Remote; statuses: RemoteStatus[] }[];
   host(): Rig['hosts'][number];
   phone(): Rig['phones'][number];
@@ -157,7 +197,7 @@ function makeRig(): Rig {
     hosts: [],
     phones: [],
     host() {
-      const entry = { host: null as unknown as Host, statuses: [] as HostStatus[], presses: [] as HostPress[] };
+      const entry = { host: null as unknown as Host, statuses: [] as HostStatus[], presses: [] as HostPress[], goals: [] as string[] };
       entry.host = createHost({
         base: BASE,
         room: r.room,
@@ -167,6 +207,7 @@ function makeRig(): Rig {
         timing: FAST,
         onStatus: (s) => entry.statuses.push(s),
         onPress: (p) => entry.presses.push(p),
+        onGoal: (text) => entry.goals.push(text),
       });
       r.hosts.push(entry);
       return entry;
@@ -216,6 +257,24 @@ describe('host and phone over the mailbox', () => {
     expect(Math.abs(p.tPress - (tPhone - PHONE_AHEAD_MS))).toBeLessThan(5);
     expect(p.lagMs).toBeGreaterThanOrEqual(295);
     expect(p.lagMs).toBeLessThan(400);
+  });
+
+  it('carries a goal said on the phone, cut to the limit', async () => {
+    const { host, goals, presses } = rig.host();
+    const { remote } = rig.phone();
+    expect(remote.goal('restaurants in Paris')).toBe(false);
+    await until(() => connected(host, remote), 'link');
+
+    expect(remote.goal('  restaurants in   Paris ')).toBe(true);
+    expect(remote.goal('   ')).toBe(false);
+    const long = Array.from({ length: 100 }, (_, i) => `w${i}`).join(' ');
+    expect(remote.goal(long)).toBe(true);
+    await until(() => goals.length === 2, 'the goals');
+    expect(goals[0]).toBe('restaurants in Paris');
+    expect(goals[1].length).toBeLessThanOrEqual(GOAL_MAX_CHARS);
+    expect(long.startsWith(goals[1])).toBe(true);
+    // A goal is not a press.
+    expect(presses).toHaveLength(0);
   });
 
   it('works when the phone opens the link before the computer is listening', async () => {
