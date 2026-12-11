@@ -99,7 +99,17 @@ const base = veniceTransport({
 const rejectedDir = resolve(CACHE_DIR, model, 'rejected');
 const requestKey = (req: LlmRequest) => createHash('sha256').update(JSON.stringify(requestBody(model, req, MAX_TOKENS))).digest('hex');
 let rejected = 0;
-const transport: Transport = async (req) => {
+// Identical requests in one run share one reply, so the run agrees with what the cache keeps.
+const inFlight = new Map<string, ReturnType<Transport>>();
+const transport: Transport = (req) => {
+  const k = requestKey(req);
+  const pending = inFlight.get(k);
+  if (pending) return pending;
+  const p = send(req);
+  inFlight.set(k, p);
+  return p;
+};
+const send: Transport = async (req) => {
   const rejectedFile = resolve(rejectedDir, `${requestKey(req)}.json`);
   if (existsSync(rejectedFile)) {
     rejected++;
