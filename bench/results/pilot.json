@@ -1,0 +1,1808 @@
+{
+  "split": "test_task",
+  "seed": 20261211,
+  "k": 60,
+  "max_tokens": 800,
+  "steps": 40,
+  "mix": {
+    "SELECT": 4,
+    "CLICK": 28,
+    "TYPE": 8
+  },
+  "rule": "recommended = lowest mean_tree_steps among models with median_ms <= 2500",
+  "recommended": "openai-gpt-6-luna",
+  "feature": {
+    "steps": 40,
+    "R@1": 0.3,
+    "R@3": 0.575,
+    "mean_tree_steps": 4.325
+  },
+  "models": {
+    "qwen-4-35b-a3b": {
+      "steps": 40,
+      "R@1": 0.45,
+      "R@3": 0.8,
+      "mean_tree_steps": 3.275,
+      "parse_ok_rate": 0.95,
+      "statuses": {
+        "ok": 38,
+        "malformed": 2
+      },
+      "median_ms": 862.0061,
+      "p90_ms": 1196.8403,
+      "usd": 0.004,
+      "cached_calls": 0
+    },
+    "openai-gpt-6-luna": {
+      "steps": 40,
+      "R@1": 0.5,
+      "R@3": 0.8,
+      "mean_tree_steps": 3.225,
+      "parse_ok_rate": 1,
+      "statuses": {
+        "ok": 40
+      },
+      "median_ms": 1151.4904,
+      "p90_ms": 1659.5542,
+      "usd": 0.0066,
+      "cached_calls": 0
+    },
+    "claude-haiku-5-5": {
+      "steps": 40,
+      "R@1": 0.475,
+      "R@3": 0.75,
+      "mean_tree_steps": 3.5,
+      "parse_ok_rate": 1,
+      "statuses": {
+        "ok": 40
+      },
+      "median_ms": 1264.1094,
+      "p90_ms": 2021.8549,
+      "usd": 0.0104,
+      "cached_calls": 0
+    },
+    "gemini-3-5-flash-lite": {
+      "steps": 40,
+      "R@1": 0.525,
+      "R@3": 0.825,
+      "mean_tree_steps": 3.225,
+      "parse_ok_rate": 1,
+      "statuses": {
+        "ok": 40
+      },
+      "median_ms": 1003.0992,
+      "p90_ms": 1397.9851,
+      "usd": 0.0337,
+      "cached_calls": 0
+    },
+    "mistral-small-3-2-24b-instruct": {
+      "steps": 40,
+      "R@1": 0.45,
+      "R@3": 0.65,
+      "mean_tree_steps": 3.9,
+      "parse_ok_rate": 1,
+      "statuses": {
+        "ok": 40
+      },
+      "median_ms": 3425.8014,
+      "p90_ms": 6763.4748,
+      "usd": 0.0059,
+      "cached_calls": 0
+    }
+  },
+  "nogoal": {
+    "model": "openai-gpt-6-luna",
+    "feature": {
+      "steps": 40,
+      "R@1": 0.175,
+      "R@3": 0.35,
+      "mean_tree_steps": 5.325
+    },
+    "llm": {
+      "steps": 40,
+      "R@1": 0.275,
+      "R@3": 0.475,
+      "mean_tree_steps": 4.4,
+      "parse_ok_rate": 1,
+      "statuses": {
+        "ok": 40
+      },
+      "median_ms": 1238.9172,
+      "p90_ms": 2643.252,
+      "usd": 0.0068,
+      "cached_calls": 0
+    }
+  },
+  "spend": {
+    "cap_usd": 0.6,
+    "estimate_usd": 0.123,
+    "tracked_usd": 0.0675,
+    "unaccounted_usd": 0,
+    "fresh_calls": 240,
+    "balance_before_usd": 46.72271075,
+    "balance_after_usd": 46.65278305,
+    "stopped": null
+  },
+  "rows": [
+    {
+      "taskId": "c1f584e2-e353-4298-b98b-fb21cbf2c16c",
+      "step": 2,
+      "op": "SELECT",
+      "n": 222,
+      "feature": {
+        "rank": 7,
+        "treeSteps": 6
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1164
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1647
+        },
+        "claude-haiku-5-5": {
+          "rank": 3,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 2020
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 3,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 1085
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 15,
+          "treeSteps": 7,
+          "status": "ok",
+          "ms": 6199
+        }
+      }
+    },
+    {
+      "taskId": "e4bb7e5b-6ca2-4f43-96ba-53970d104df2",
+      "step": 2,
+      "op": "CLICK",
+      "n": 179,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 710
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1066
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1687
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 904
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 6300
+        }
+      }
+    },
+    {
+      "taskId": "e3f2ad4a-65bd-4393-94ac-3140c91d4a07",
+      "step": 2,
+      "op": "TYPE",
+      "n": 86,
+      "feature": {
+        "rank": 4,
+        "treeSteps": 5
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 860
+        },
+        "openai-gpt-6-luna": {
+          "rank": 4,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1032
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1171
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1084
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 4155
+        }
+      }
+    },
+    {
+      "taskId": "961e4feb-2b5b-4372-a5db-c7d3222aac21",
+      "step": 1,
+      "op": "TYPE",
+      "n": 25,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 971
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1099
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1433
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1002
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 4637
+        }
+      }
+    },
+    {
+      "taskId": "2f14b18e-9ddc-4bc8-b8eb-21658a7e7192",
+      "step": 1,
+      "op": "TYPE",
+      "n": 161,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 993
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1138
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1465
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1371
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 5454
+        }
+      }
+    },
+    {
+      "taskId": "a55e347d-b445-4a45-ae02-bc4c31f12660",
+      "step": 2,
+      "op": "TYPE",
+      "n": 68,
+      "feature": {
+        "rank": 2,
+        "treeSteps": 6
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 934
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1695
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 2036
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 3584
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 7508
+        }
+      }
+    },
+    {
+      "taskId": "9c14e1b7-2015-434a-a8a1-b1e782d0a2e2",
+      "step": 1,
+      "op": "SELECT",
+      "n": 82,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 2
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 925
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1749
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1031
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 862
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 6681
+        }
+      }
+    },
+    {
+      "taskId": "ed60077a-1853-4b0d-8174-b339d08de32e",
+      "step": 1,
+      "op": "CLICK",
+      "n": 215,
+      "feature": {
+        "rank": 3,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 4,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 472
+        },
+        "openai-gpt-6-luna": {
+          "rank": 3,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1367
+        },
+        "claude-haiku-5-5": {
+          "rank": 3,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1113
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 814
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 6,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 2636
+        }
+      }
+    },
+    {
+      "taskId": "4056a671-65f7-4b8d-8cb9-46e789130a19",
+      "step": 8,
+      "op": "SELECT",
+      "n": 318,
+      "feature": {
+        "rank": 3,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1194
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1148
+        },
+        "claude-haiku-5-5": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1648
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 914
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 6,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 7556
+        }
+      }
+    },
+    {
+      "taskId": "e37f9fa1-70bc-4f55-86c4-8b7593e8fb48",
+      "step": 6,
+      "op": "TYPE",
+      "n": 52,
+      "feature": {
+        "rank": 2,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1185
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1248
+        },
+        "claude-haiku-5-5": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1569
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1042
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 3021
+        }
+      }
+    },
+    {
+      "taskId": "96016e7b-4097-49ac-9b72-97b061a886a6",
+      "step": 0,
+      "op": "TYPE",
+      "n": 209,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 4
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 981
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1313
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1235
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 3,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 985
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 3,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 868
+        }
+      }
+    },
+    {
+      "taskId": "74992300-b61b-4679-b0ba-3b1ab7454358",
+      "step": 2,
+      "op": "CLICK",
+      "n": 55,
+      "feature": {
+        "rank": 7,
+        "treeSteps": 6
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 695
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1656
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 827
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 854
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 3430
+        }
+      }
+    },
+    {
+      "taskId": "c472a4fe-33a0-4b6f-8d42-adcc067ba4ed",
+      "step": 2,
+      "op": "SELECT",
+      "n": 51,
+      "feature": {
+        "rank": 4,
+        "treeSteps": 4
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 603
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1055
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1096
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1016
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 2,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 2794
+        }
+      }
+    },
+    {
+      "taskId": "9223f1b4-43ad-4636-9541-99ff9e6ad918",
+      "step": 0,
+      "op": "TYPE",
+      "n": 152,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 2
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1048
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1382
+        },
+        "claude-haiku-5-5": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1498
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 2155
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 3,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 2964
+        }
+      }
+    },
+    {
+      "taskId": "f9c80513-c1c2-42ef-b768-9a6d0bb5a9a5",
+      "step": 2,
+      "op": "CLICK",
+      "n": 175,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 5
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 10,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 635
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1084
+        },
+        "claude-haiku-5-5": {
+          "rank": 3,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 1316
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1054
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 10,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 2643
+        }
+      }
+    },
+    {
+      "taskId": "a2500e0b-9244-4f0e-b686-fa290c32b829",
+      "step": 1,
+      "op": "TYPE",
+      "n": 140,
+      "feature": {
+        "rank": 3,
+        "treeSteps": 4
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 770
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1279
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 2181
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 977
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 8,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 2769
+        }
+      }
+    },
+    {
+      "taskId": "34e047fe-2011-4b6d-820c-4a3d49475678",
+      "step": 0,
+      "op": "CLICK",
+      "n": 178,
+      "feature": {
+        "rank": 14,
+        "treeSteps": 7
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 3137
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 2851
+        },
+        "claude-haiku-5-5": {
+          "rank": 17,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 1374
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 890
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 15,
+          "treeSteps": 8,
+          "status": "ok",
+          "ms": 1278
+        }
+      }
+    },
+    {
+      "taskId": "18fc60d7-aa69-4c07-9bf1-64543eae52c9",
+      "step": 8,
+      "op": "CLICK",
+      "n": 70,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 2
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 774
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1107
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1146
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 965
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 5688
+        }
+      }
+    },
+    {
+      "taskId": "b59b1997-884f-42f0-b083-fc93d6ce64fe",
+      "step": 0,
+      "op": "CLICK",
+      "n": 164,
+      "feature": {
+        "rank": 3,
+        "treeSteps": 6
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1218
+        },
+        "openai-gpt-6-luna": {
+          "rank": 4,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 1622
+        },
+        "claude-haiku-5-5": {
+          "rank": 9,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1183
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 5,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1042
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 12,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 3961
+        }
+      }
+    },
+    {
+      "taskId": "4ffca7c8-576a-4e54-a1b5-558b3f829766",
+      "step": 8,
+      "op": "CLICK",
+      "n": 97,
+      "feature": {
+        "rank": 21,
+        "treeSteps": 7
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 573
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1103
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1331
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1294
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 2480
+        }
+      }
+    },
+    {
+      "taskId": "2e78c6c2-d807-4d7a-8099-70b04d367d57",
+      "step": 0,
+      "op": "CLICK",
+      "n": 68,
+      "feature": {
+        "rank": 3,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 3,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 783
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1133
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1259
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 997
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 3258
+        }
+      }
+    },
+    {
+      "taskId": "c52fcdf7-1f23-4074-91bb-1a121af02a80",
+      "step": 8,
+      "op": "CLICK",
+      "n": 103,
+      "feature": {
+        "rank": 17,
+        "treeSteps": 5
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 17,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1007
+        },
+        "openai-gpt-6-luna": {
+          "rank": 17,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1390
+        },
+        "claude-haiku-5-5": {
+          "rank": 6,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1669
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 17,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1350
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 17,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 6188
+        }
+      }
+    },
+    {
+      "taskId": "c4848d71-d72f-41d3-b871-d9dd22e291db",
+      "step": 8,
+      "op": "CLICK",
+      "n": 183,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 2
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1511
+        },
+        "openai-gpt-6-luna": {
+          "rank": 3,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1070
+        },
+        "claude-haiku-5-5": {
+          "rank": 3,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1613
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1638
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 7937
+        }
+      }
+    },
+    {
+      "taskId": "0de53aa5-cb8f-4789-b621-14262a4d5aae",
+      "step": 6,
+      "op": "CLICK",
+      "n": 64,
+      "feature": {
+        "rank": 11,
+        "treeSteps": 6
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 3,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 864
+        },
+        "openai-gpt-6-luna": {
+          "rank": 7,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 1236
+        },
+        "claude-haiku-5-5": {
+          "rank": 15,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1225
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 11,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 881
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 16,
+          "treeSteps": 7,
+          "status": "ok",
+          "ms": 4467
+        }
+      }
+    },
+    {
+      "taskId": "c37a7e97-8378-4382-b630-21d353888307",
+      "step": 3,
+      "op": "CLICK",
+      "n": 445,
+      "feature": {
+        "rank": 5,
+        "treeSteps": 4
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1043
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1048
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1030
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 814
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 2244
+        }
+      }
+    },
+    {
+      "taskId": "a4a06039-add9-4726-8bfc-a4831b467576",
+      "step": 3,
+      "op": "CLICK",
+      "n": 182,
+      "feature": {
+        "rank": 3,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 3,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 902
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1977
+        },
+        "claude-haiku-5-5": {
+          "rank": 4,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1018
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 921
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 7,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1915
+        }
+      }
+    },
+    {
+      "taskId": "1c2baca4-8c20-4e04-b6f6-90db4f565a72",
+      "step": 22,
+      "op": "CLICK",
+      "n": 155,
+      "feature": {
+        "rank": 9,
+        "treeSteps": 5
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 18,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 806
+        },
+        "openai-gpt-6-luna": {
+          "rank": 15,
+          "treeSteps": 8,
+          "status": "ok",
+          "ms": 1652
+        },
+        "claude-haiku-5-5": {
+          "rank": 4,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1520
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 11,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1329
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 4966
+        }
+      }
+    },
+    {
+      "taskId": "6bf5cdf6-abc8-4425-b813-1a0b51ed16bb",
+      "step": 5,
+      "op": "CLICK",
+      "n": 368,
+      "feature": {
+        "rank": 2,
+        "treeSteps": 4
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 836
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1323
+        },
+        "claude-haiku-5-5": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 3343
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1070
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1880
+        }
+      }
+    },
+    {
+      "taskId": "8251e820-4b8a-4221-b2d9-8158cada3dcf",
+      "step": 1,
+      "op": "CLICK",
+      "n": 85,
+      "feature": {
+        "rank": 2,
+        "treeSteps": 4
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "malformed",
+          "ms": 488
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 956
+        },
+        "claude-haiku-5-5": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1025
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 725
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 3,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 4172
+        }
+      }
+    },
+    {
+      "taskId": "14d50319-3f81-4aa6-8ee8-d1b66e4d5d64",
+      "step": 1,
+      "op": "CLICK",
+      "n": 224,
+      "feature": {
+        "rank": 2,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 471
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1081
+        },
+        "claude-haiku-5-5": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1129
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1164
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 4,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 3422
+        }
+      }
+    },
+    {
+      "taskId": "f1986a5b-c074-40fe-9c89-d083389f0cc4",
+      "step": 6,
+      "op": "CLICK",
+      "n": 185,
+      "feature": {
+        "rank": 4,
+        "treeSteps": 5
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 2,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 900
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 1154
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1169
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 837
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 3012
+        }
+      }
+    },
+    {
+      "taskId": "97219f72-ed3f-41f9-8b15-f8e1ce10b925",
+      "step": 1,
+      "op": "CLICK",
+      "n": 71,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 2
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 776
+        },
+        "openai-gpt-6-luna": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1128
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 2487
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 6934
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 4964
+        }
+      }
+    },
+    {
+      "taskId": "4e065fe4-3bb7-4e5a-afa0-eaef36770772",
+      "step": 8,
+      "op": "CLICK",
+      "n": 339,
+      "feature": {
+        "rank": 9,
+        "treeSteps": 6
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 14,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 993
+        },
+        "openai-gpt-6-luna": {
+          "rank": 17,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1322
+        },
+        "claude-haiku-5-5": {
+          "rank": 19,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1253
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 12,
+          "treeSteps": 8,
+          "status": "ok",
+          "ms": 1301
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 18,
+          "treeSteps": 8,
+          "status": "ok",
+          "ms": 2490
+        }
+      }
+    },
+    {
+      "taskId": "e6f6e6c8-f1e6-42bb-a3af-696ed8de571b",
+      "step": 2,
+      "op": "CLICK",
+      "n": 57,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 2
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 760
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1047
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 850
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 827
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1206
+        }
+      }
+    },
+    {
+      "taskId": "9ceab2a3-7919-4f15-871a-21638fd93b24",
+      "step": 0,
+      "op": "CLICK",
+      "n": 58,
+      "feature": {
+        "rank": 4,
+        "treeSteps": 4
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 10,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1442
+        },
+        "openai-gpt-6-luna": {
+          "rank": 10,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1618
+        },
+        "claude-haiku-5-5": {
+          "rank": 10,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1269
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 7,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 992
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 9,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 4589
+        }
+      }
+    },
+    {
+      "taskId": "82094208-02a3-46de-a55f-4c48924cb16c",
+      "step": 1,
+      "op": "CLICK",
+      "n": 82,
+      "feature": {
+        "rank": 1,
+        "treeSteps": 3
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 696
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 837
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1218
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1007
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 2681
+        }
+      }
+    },
+    {
+      "taskId": "03fd47fc-8412-487a-b895-26c80a95c398",
+      "step": 0,
+      "op": "CLICK",
+      "n": 314,
+      "feature": {
+        "rank": 8,
+        "treeSteps": 5
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 844
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1013
+        },
+        "claude-haiku-5-5": {
+          "rank": 5,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 1736
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 938
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 3244
+        }
+      }
+    },
+    {
+      "taskId": "b674adf9-8950-4d27-b888-b789ccd49479",
+      "step": 7,
+      "op": "CLICK",
+      "n": 52,
+      "feature": {
+        "rank": 41,
+        "treeSteps": 8
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 820
+        },
+        "openai-gpt-6-luna": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1407
+        },
+        "claude-haiku-5-5": {
+          "rank": 1,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 998
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 997
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 4626
+        }
+      }
+    },
+    {
+      "taskId": "8dcf6423-262a-439b-9ee7-279a920468fa",
+      "step": 2,
+      "op": "CLICK",
+      "n": 135,
+      "feature": {
+        "rank": 50,
+        "treeSteps": 8
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 50,
+          "treeSteps": 8,
+          "status": "malformed",
+          "ms": 656
+        },
+        "openai-gpt-6-luna": {
+          "rank": 5,
+          "treeSteps": 5,
+          "status": "ok",
+          "ms": 1051
+        },
+        "claude-haiku-5-5": {
+          "rank": 50,
+          "treeSteps": 9,
+          "status": "ok",
+          "ms": 1064
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 50,
+          "treeSteps": 7,
+          "status": "ok",
+          "ms": 1065
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 51,
+          "treeSteps": 9,
+          "status": "ok",
+          "ms": 13222
+        }
+      }
+    },
+    {
+      "taskId": "81b23d7b-e0e9-47f5-92f1-a4fc7ac077fe",
+      "step": 15,
+      "op": "CLICK",
+      "n": 170,
+      "feature": {
+        "rank": 23,
+        "treeSteps": 7
+      },
+      "models": {
+        "qwen-4-35b-a3b": {
+          "rank": 11,
+          "treeSteps": 6,
+          "status": "ok",
+          "ms": 933
+        },
+        "openai-gpt-6-luna": {
+          "rank": 3,
+          "treeSteps": 4,
+          "status": "ok",
+          "ms": 1149
+        },
+        "claude-haiku-5-5": {
+          "rank": 2,
+          "treeSteps": 3,
+          "status": "ok",
+          "ms": 1674
+        },
+        "gemini-3-5-flash-lite": {
+          "rank": 2,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 1004
+        },
+        "mistral-small-3-2-24b-instruct": {
+          "rank": 1,
+          "treeSteps": 2,
+          "status": "ok",
+          "ms": 3218
+        }
+      }
+    }
+  ]
+}
