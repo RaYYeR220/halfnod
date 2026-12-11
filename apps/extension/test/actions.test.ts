@@ -104,8 +104,20 @@ describe('perform', () => {
     };
     await perform({ op: 'CLICK', el: button });
     expect(order).toEqual(['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']);
-    expect(scrolled).toBe(true);
+    // Already in the upper part of the window, above the panel: no scrolling.
+    expect(scrolled).toBe(false);
     expect(document.activeElement).toBe(button);
+  });
+
+  it('scrolls an element behind the panel (lower half of the window) up into view', async () => {
+    document.body.innerHTML = `<button data-box="10,${Math.round(window.innerHeight * 0.8)},120,24">Low</button>`;
+    const button = document.querySelector('button') as HTMLButtonElement;
+    let block: string | undefined;
+    button.scrollIntoView = (opts?: boolean | ScrollIntoViewOptions) => {
+      block = typeof opts === 'object' ? opts.block : undefined;
+    };
+    await perform({ op: 'CLICK', el: button });
+    expect(block).toBe('start');
   });
 
   it('follows the click with default actions such as checking a checkbox', async () => {

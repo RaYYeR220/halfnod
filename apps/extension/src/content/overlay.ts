@@ -9,10 +9,22 @@ export interface Overlay {
   /** Re-attaches the host if the page removed it. */
   mount(): void;
   unmount(): void;
-  /** Height of the panel plus its margin: the strip of the viewport it covers. */
+  /**
+   * The strip at the bottom of the window kept for the panel (its tallest outside typing, plus margins).
+   * Fixed for a window size, so what gets scanned never depends on which menu happens to be on show.
+   */
   coveredBottom(): number;
   /** The 120 ms dim that confirms a press. */
   flash(): void;
+}
+
+/** Tallest the panel gets outside typing, in vh (the CSS max-height). */
+export const PANEL_VH = 48;
+/** The panel's bottom offset plus a gap above it, in px. */
+const PANEL_MARGIN = 24;
+
+function reservedBottom(innerHeight: number): number {
+  return Math.round((innerHeight * PANEL_VH) / 100) + PANEL_MARGIN;
 }
 
 const HOST_STYLE = [
@@ -86,10 +98,7 @@ export function createOverlay(doc: Document): Overlay {
     coveredBottom() {
       const view = doc.defaultView;
       if (!host.isConnected || !view) return 0;
-      // Before the first render the panel is empty; assume its usual height.
-      if (panel.childElementCount === 0) return 260;
-      const r = panel.getBoundingClientRect();
-      return r.height > 0 ? Math.max(0, view.innerHeight - r.top) + 8 : 0;
+      return reservedBottom(view.innerHeight);
     },
     flash() {
       panel.classList.add('is-pressed');

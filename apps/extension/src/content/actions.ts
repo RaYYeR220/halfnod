@@ -51,8 +51,25 @@ function focus(el: Element): void {
   if (typeof f === 'function') f.call(el, { preventScroll: true });
 }
 
+/** Share of the window above the Halfnod panel (overlay.ts keeps the lower 48vh plus a margin for it). */
+const ABOVE_PANEL = 0.5;
+
+/**
+ * Brings the element into the upper part of the window, above the Halfnod panel, unless it is already
+ * there: centring it would put it behind the panel, out of the next scan.
+ */
+function reveal(el: Element): void {
+  if (typeof el.scrollIntoView !== 'function') return;
+  const view = el.ownerDocument.defaultView;
+  const h = view?.innerHeight ?? 0;
+  const r = el.getBoundingClientRect();
+  if (r.height > 0 && r.top >= 0 && r.bottom <= h * ABOVE_PANEL) return;
+  el.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+  if (view && h > 0) view.scrollBy({ top: -Math.round(h * 0.15), behavior: 'instant' });
+}
+
 function click(el: Element): void {
-  el.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  reveal(el);
   const init = eventInit(el);
   el.dispatchEvent(pointer('pointerover', init));
   el.dispatchEvent(new MouseEvent('mouseover', init));
@@ -76,7 +93,7 @@ function fireChange(el: Element): void {
 }
 
 function type(el: Element, value: string): void {
-  el.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  reveal(el);
   focus(el);
   const tag = el.localName;
   if (tag === 'input' || tag === 'textarea') {

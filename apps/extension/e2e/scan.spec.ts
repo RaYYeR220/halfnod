@@ -61,6 +61,23 @@ test('row-column mode never asks the ranking API and shows no AI status', async 
   expect(await panelText(page)).not.toContain('AI ');
 });
 
+test('after typing, the field and its button stay in the scan: what is scanned does not depend on the keyboard', async ({ page, server, worker }) => {
+  await setSettings(worker, { mode: 'rowcol' });
+  await page.goto(`${server.url}/lowform.html`);
+  await activate(page);
+  await pressWhenLit(page, /^Row \d+: City · Find$/);
+  await pressWhenLit(page, /^City$/);
+  await pressWhenLit(page, /^space e t a o i$/);
+  await pressWhenLit(page, /^a$/);
+  await pressWhenLit(page, /Done$/);
+  await pressWhenLit(page, /^Done$/);
+  await expect(page.locator('input[name=city]')).toHaveValue('a');
+  // Straight back in the main menu, without Next page.
+  await pressWhenLit(page, /^Row \d+: City · Find$/);
+  await pressWhenLit(page, /^Find$/);
+  await expect(page.locator('#out')).toHaveText('Searched: a');
+});
+
 test('the deck UI is still there for comparison sessions', async ({ page, server, worker }) => {
   await setSettings(worker, { ui: 'deck' });
   await page.goto(`${server.url}/shop.html`);

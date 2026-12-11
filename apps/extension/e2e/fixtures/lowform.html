@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Weather finder</title>
+    <style>
+      body { margin: 0; font: 16px/1.4 system-ui, sans-serif; }
+      .hero { height: 300px; background: #eef; }
+      form { display: flex; gap: 8px; padding: 12px 28px; }
+      input, button { padding: 8px; font: inherit; }
+      .tall { height: 3000px; }
+    </style>
+  </head>
+  <body>
+    <div class="hero"><a href="#home">Home</a></div>
+    <form onsubmit="event.preventDefault(); document.getElementById('out').textContent = 'Searched: ' + this.city.value;">
+      <input name="city" aria-label="City" />
+      <button type="submit">Find</button>
+    </form>
+    <p id="out"></p>
+    <div class="tall"><a href="#more">More cities</a></div>
+  </body>
+</html>

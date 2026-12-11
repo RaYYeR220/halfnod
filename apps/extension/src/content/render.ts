@@ -219,12 +219,25 @@ export function renderPanel(panel: HTMLElement, v: PanelView): void {
   }
   panel.classList.toggle('is-paused', v.paused);
   const lit = v.busy || v.paused ? -1 : v.lit;
+  let litNode: HTMLElement | null = null;
   for (const node of Array.from(panel.querySelectorAll<HTMLElement>('[data-i]'))) {
     const on = Number(node.dataset.i) === lit;
     node.classList.toggle('is-lit', on);
-    if (on) node.setAttribute('aria-current', 'true');
-    else node.removeAttribute('aria-current');
+    if (on) {
+      node.setAttribute('aria-current', 'true');
+      litNode ??= node;
+    } else node.removeAttribute('aria-current');
   }
+  if (litNode) keepInView(panel, litNode);
+}
+
+/** A panel taller than its maximum scrolls: the lit item is always scrolled into sight. */
+function keepInView(panel: HTMLElement, node: HTMLElement): void {
+  if (panel.scrollHeight <= panel.clientHeight + 1) return;
+  const p = panel.getBoundingClientRect();
+  const r = node.getBoundingClientRect();
+  if (r.top < p.top + 8) panel.scrollTop -= p.top + 8 - r.top;
+  else if (r.bottom > p.bottom - 8) panel.scrollTop += r.bottom - (p.bottom - 8);
 }
 
 /** Positions the outlines on the page; reuses nodes between frames. */

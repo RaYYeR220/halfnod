@@ -27,7 +27,8 @@
   --hn-ring: 4px;
   --hn-inner: 2px;
   --hn-panel-w: 1120px;
-  --hn-panel-max-h: 62vh;
+  /* Keep in step with PANEL_VH in overlay.ts: the page above this height is what gets scanned. */
+  --hn-panel-max-h: 48vh;
   --hn-press-dim: 120ms;
 
   all: initial;
