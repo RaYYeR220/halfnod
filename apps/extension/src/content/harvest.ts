@@ -213,11 +213,12 @@ function names(el: Element): Names {
   const alt = collapse(el.getAttribute('alt'));
   const title = collapse(el.getAttribute('title'));
   const placeholder = collapse(el.getAttribute('placeholder') ?? el.getAttribute('aria-placeholder')) || undefined;
-  const label = by || aria || form || alt || title || undefined;
-
   let content = '';
   if (tag === 'input' && BUTTON_INPUTS.has(type)) content = collapse(el.getAttribute('value')) || (type === 'submit' ? 'Submit' : '');
   else if (!isTextField(el)) content = textOf(el) || descendantAlt(el);
+
+  // A title is a tooltip: it names the element only when nothing on show does.
+  const label = by || aria || form || alt || (content ? '' : title) || undefined;
 
   const text = by || aria || form || content || alt || title || placeholder || '';
   return { text: clip(text), label: label ? clip(label) : undefined, placeholder: placeholder ? clip(placeholder) : undefined };

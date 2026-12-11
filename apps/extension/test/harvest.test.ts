@@ -117,6 +117,17 @@ describe('harvest', () => {
     expect(harvest(document).els.map((el) => el.text)).toEqual(['Search', 'Dune: Part Two', 'Dune']);
   });
 
+  it('names a link by what it shows, not by its tooltip', () => {
+    document.body.innerHTML = `
+      <a href="/hourly" title="Hour-by-hour weather for the coming week">Weather Hourly</a>
+      <a href="/close" title="Close"><svg></svg></a>`;
+    const els = harvest(document).els;
+    expect(els.map((el) => [el.text, el.label])).toEqual([
+      ['Weather Hourly', undefined],
+      ['Close', 'Close'],
+    ]);
+  });
+
   it('reads the label of a styled checkbox whose own box is invisible', () => {
     document.body.innerHTML = `
       <ul>
