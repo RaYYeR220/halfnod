@@ -36,7 +36,8 @@ async function signalRoute(req: IncomingMessage, url: URL): Promise<Response> {
   return signal.GET(request);
 }
 
-export type RankMode = 'ok' | 'budget';
+/** 'malformed-once': the model's first answer is unreadable (status malformed), later ones are fine. */
+export type RankMode = 'ok' | 'budget' | 'malformed-once';
 
 interface Cand {
   idx: number;
@@ -89,6 +90,11 @@ export async function startServer(): Promise<MockServer> {
       state.requests.push(parsed);
       if (state.mode === 'budget') {
         res.writeHead(429, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'budget' }));
+        return;
+      }
+      if (state.mode === 'malformed-once') {
+        state.mode = 'ok';
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ order: [], probs: [], values: {}, macros: [], status: 'malformed' }));
         return;
       }
       const hit = parsed.cands.find((c) => state.favour.test(c.el.text));

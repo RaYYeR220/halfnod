@@ -168,6 +168,15 @@ test('when the API refuses, scanning goes on with local predictions, and the log
   await expect.poll(async () => (await aiEvents(worker)).at(-1), { timeout: 10_000 }).toMatchObject({ ok: false, reason: 'budget' });
 });
 
+test('an unreadable model answer is asked again shortly, not after a minute', async ({ page, server, worker }) => {
+  server.mode = 'malformed-once';
+  await page.goto(`${server.url}/shop.html`);
+  await activate(page);
+  await expect.poll(async () => (await aiEvents(worker)).find((e) => e.ok === false), { timeout: 10_000 }).toMatchObject({ reason: 'model' });
+  await expect.poll(() => server.requests.length, { timeout: 8000 }).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => panelText(page), { timeout: 8000 }).toContain('AI on');
+});
+
 test('the log keeps how long each model answer took', async ({ page, server, worker }) => {
   await page.goto(`${server.url}/shop.html`);
   await activate(page);

@@ -11,7 +11,8 @@ export interface RankBody {
   host: string;
 }
 
-export type RankFailure = 'budget' | 'rate' | 'error' | 'offline' | 'off';
+/** 'model': the service answered, but the model's answer could not be used (garbled or timed out). */
+export type RankFailure = 'budget' | 'rate' | 'error' | 'model' | 'offline' | 'off';
 export type RankReply = { ok: true; ranking: LlmRanking; ms: number } | { ok: false; reason: RankFailure };
 
 /** Where a goal came from: said on the phone, typed with the scanning keyboard, or entered in the popup. */

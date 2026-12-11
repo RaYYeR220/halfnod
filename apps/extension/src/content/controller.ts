@@ -104,6 +104,8 @@ const MARKS_EVERY_MS = 200;
 const PREV_KEEP = 20;
 /** After a failed or refused API call, stay on local predictions this long. */
 const AI_RETRY_MS = 60_000;
+/** A garbled model answer is not an outage: the same page is asked once more after this long. */
+const MODEL_RETRY_MS = 2000;
 /** Least time between two calls to the ranking API from one page. */
 const REMOTE_MIN_MS = 3000;
 const KEY_NAMES: Record<string, string> = { Space: 'Space', Enter: 'Enter' };
@@ -163,6 +165,8 @@ export function createController(deps: ControllerDeps): Controller {
   let ai: AiState = 'on';
   let aiRetryAt = 0;
   let lastRemoteAt = -Infinity;
+  /** The page key already asked again after a garbled answer (once per page). */
+  let modelRetryKey = '';
   /** The page key of a new goal: its ranking is asked for at once, not after REMOTE_MIN_MS. */
   let urgentKey = '';
   let rankedGoal: string | null = tab.goal;
@@ -288,10 +292,19 @@ export function createController(deps: ControllerDeps): Controller {
       if (!active) return;
       const r = reply as RankReply | null;
       if (!ranking) {
-        aiRetryAt = performance.now() + AI_RETRY_MS;
+        const reason = r && !r.ok ? r.reason : r ? 'invalid' : 'silent';
+        if (reason === 'model' && modelRetryKey !== key && key === pageKey) {
+          modelRetryKey = key;
+          aiRetryAt = performance.now() + MODEL_RETRY_MS;
+          clearTimeout(remoteTimer);
+          remoteTimer = setTimeout(() => {
+            remoteTimer = undefined;
+            if (active) requestRemote();
+          }, MODEL_RETRY_MS);
+        } else aiRetryAt = performance.now() + AI_RETRY_MS;
         ai = aiBlocked() ?? 'paused';
         // Why the model was not used (budget, rate, offline…) is kept; what was asked never is.
-        deps.log.log('ai', { ok: false, reason: r && !r.ok ? r.reason : r ? 'invalid' : 'silent' });
+        deps.log.log('ai', { ok: false, reason });
         draw();
         return;
       }

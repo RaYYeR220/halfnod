@@ -50,8 +50,10 @@ async function rank(body: RankBody, senderUrl: string | undefined): Promise<Rank
     return { ok: false, reason: j?.error === 'budget' ? 'budget' : 'rate' };
   }
   if (!res.ok) return { ok: false, reason: 'error' };
-  const ranking = readRanking(await res.json().catch(() => null), body.cands.map((c) => c.idx));
-  return ranking ? { ok: true, ranking, ms: Math.round(performance.now() - t0) } : { ok: false, reason: 'error' };
+  const json = (await res.json().catch(() => null)) as { status?: unknown } | null;
+  const ranking = readRanking(json, body.cands.map((c) => c.idx));
+  if (ranking) return { ok: true, ranking, ms: Math.round(performance.now() - t0) };
+  return { ok: false, reason: json && typeof json.status === 'string' && json.status !== 'ok' ? 'model' : 'error' };
 }
 
 /**
