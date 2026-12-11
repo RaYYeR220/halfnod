@@ -48,6 +48,19 @@ test('one press on the top prediction (the first tree leaf) adds to cart; row-co
   await expect(page.locator('#cart')).toHaveText('Cart (2)');
 });
 
+test('row-column mode never asks the ranking API and shows no AI status', async ({ page, server, worker }) => {
+  await setSettings(worker, { mode: 'rowcol' });
+  await page.goto(`${server.url}/shop.html`);
+  await activate(page);
+  await expect.poll(() => panelText(page)).toContain('Row-column');
+  await pressWhenLit(page, /^Row \d+: .*Add to cart/);
+  await pressWhenLit(page, /^Add to cart$/);
+  await expect(page.locator('#cart')).toHaveText('Cart (1)');
+  await page.waitForTimeout(500);
+  expect(server.requests).toHaveLength(0);
+  expect(await panelText(page)).not.toContain('AI ');
+});
+
 test('the deck UI is still there for comparison sessions', async ({ page, server, worker }) => {
   await setSettings(worker, { ui: 'deck' });
   await page.goto(`${server.url}/shop.html`);

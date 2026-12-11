@@ -216,7 +216,8 @@ export function createController(deps: ControllerDeps): Controller {
   }
 
   function aiBlocked(): AiState | null {
-    if (!settings.ai) return 'off';
+    // Row-column scanning orders nothing by prediction: asking the model would only spend the budget.
+    if (!settings.ai || settings.mode === 'rowcol') return 'off';
     if (h.hasPassword) return 'private';
     if (isExcluded(host(), settings.exclusions)) return 'excluded';
     return null;

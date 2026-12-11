@@ -176,9 +176,11 @@ export function renderPanel(panel: HTMLElement, v: PanelView): void {
       el(doc, 'span', v.goal ? 'hn-goal has-goal' : 'hn-goal', v.goal ? `Goal: ${v.goal}` : 'Goal: none'),
     );
     if (v.taskRunning) status.append(el(doc, 'span', 'hn-task', 'Task running'));
-    const ai = el(doc, 'span', 'hn-ai', AI_TEXT[v.ai]);
-    ai.dataset.ai = v.ai;
-    status.append(ai);
+    if (v.mode !== 'rowcol') {
+      const ai = el(doc, 'span', 'hn-ai', AI_TEXT[v.ai]);
+      ai.dataset.ai = v.ai;
+      status.append(ai);
+    }
     panel.append(status);
 
     if (v.title) panel.append(el(doc, 'div', 'hn-crumb', v.title));
