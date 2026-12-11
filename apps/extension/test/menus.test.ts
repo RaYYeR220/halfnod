@@ -146,6 +146,15 @@ describe('chips', () => {
     expect(goalValues(null)).toEqual([]);
   });
 
+  it("leaves out the site's own name: it is where the person is, not what to type", () => {
+    const goal = 'Open the Wikipedia article on Kraków and go to the Climate section';
+    expect(goalValues(goal)).toEqual(['Wikipedia', 'Kraków', 'Climate']);
+    expect(goalValues(goal, 'en.wikipedia.org')).toEqual(['Kraków', 'Climate']);
+    expect(goalValues('Open the asyncio page of Python on docs', 'docs.python.org')).toEqual([]);
+    expect(goalValues('restaurants in Paris', 'www.paris.fr')).toEqual([]);
+    expect(goalValues('restaurants in Paris', 'www.thefork.com')).toEqual(['Paris']);
+  });
+
   it('offers the matching profile value for a field', () => {
     expect(profileValues(el('m', 'input', 'Email', 0, 0, { inputType: 'email' }), profile)).toEqual(['ada@example.com']);
     expect(profileValues(el('p', 'input', 'Phone number', 0, 0, { inputType: 'tel' }), profile)).toEqual(['+44 20 7946 0000']);
@@ -256,6 +265,12 @@ describe('value cards', () => {
       steps: [{ idx: 2, op: 'SELECT', value: 'Germany' }],
     });
     expect(valueCards(page, [0.1, 0.1, 0.7, 0.1], ranking({ values: { 2: ['Spain'] } }), null, { options })).toEqual([]);
+  });
+
+  it("never types the site's own name from the goal", () => {
+    expect(valueCards(page, [0.8, 0.1, 0.05, 0.05], null, 'Search Wikipedia for Kraków', { site: 'en.wikipedia.org' })[0].label).toBe(
+      'Type "Kraków" into Search restaurants',
+    );
   });
 
   it('leaves out a card that would type what the field already holds', () => {

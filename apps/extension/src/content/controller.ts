@@ -311,6 +311,9 @@ export function createController(deps: ControllerDeps): Controller {
   }
 
   const cardContext: ValueCardOptions = {
+    get site() {
+      return host();
+    },
     options(idx) {
       const node = nodeAt(idx);
       if (node?.localName !== 'select') return null;
@@ -380,7 +383,7 @@ export function createController(deps: ControllerDeps): Controller {
       return;
     }
     const mine = profileValues(target.el, settings.profile);
-    const values = [...mine, ...llmValues(target.el), ...goalValues(tab.goal)];
+    const values = [...mine, ...llmValues(target.el), ...goalValues(tab.goal, host())];
     if (values.length === 0) {
       openKeyboard(target);
       return;

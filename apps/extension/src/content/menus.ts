@@ -170,6 +170,8 @@ function fits(el: El, value: string): boolean {
 
 export interface ValueCardOptions {
   tau?: number;
+  /** Host of the page: the site's own name in the goal is never a value. */
+  site?: string;
   max?: number;
   /** Option texts of the select at this element index; a chosen value must be one of them. */
   options?(idx: number): string[] | null;
@@ -187,7 +189,7 @@ export function valueCards(els: El[], probs: number[], llm: LlmRanking | null, g
   const tau = o.tau ?? VALUE_CARD_TAU;
   const max = o.max ?? VALUE_CARDS_MAX;
   const ok = llm && llm.status === 'ok' ? llm : null;
-  const fromGoal = goalValues(goal);
+  const fromGoal = goalValues(goal, o.site);
   const cards: DeckCard[] = [];
   const labels = new Set<string>();
   const add = (card: DeckCard): void => {
@@ -301,12 +303,29 @@ function trimPunct(s: string): string {
   return s.replace(/^[\s,.;:!?()"“”]+|[\s,.;:!?()"“”]+$/g, '');
 }
 
+/** Lowercase letters and digits only, accents dropped: "Kraków" and "krakow" compare equal. */
+function bare(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+/** Whether a value is just the name of the site the page is on ("Wikipedia" on en.wikipedia.org). */
+function namesSite(value: string, site: string | undefined): boolean {
+  if (!site) return false;
+  const v = bare(value);
+  return v.length >= 3 && site.toLowerCase().split('.').some((label) => bare(label) === v);
+}
+
 /**
  * Things worth typing that the goal already spells out, in goal order: quoted text, dates (month and
  * day), numbers, and runs of up to three capitalised words (never starting at the goal's first word,
- * which is nearly always the verb). The same extraction as the benchmark's goal value chips.
+ * which is nearly always the verb). The same extraction as the benchmark's goal value chips, except that
+ * on a live page the site's own name (a label of its host) is left out: it says where, not what.
  */
-export function goalValues(goal: string | null): string[] {
+export function goalValues(goal: string | null, site?: string): string[] {
   if (!goal?.trim()) return [];
   const found: { at: number; text: string }[] = [];
   for (const m of goal.matchAll(QUOTED_RE)) found.push({ at: m.index + m[0].indexOf(m[1]), text: m[1] });
@@ -332,7 +351,7 @@ export function goalValues(goal: string | null): string[] {
   }
 
   found.sort((a, b) => a.at - b.at || b.text.length - a.text.length);
-  return dedupe(found.map((f) => trimPunct(f.text)));
+  return dedupe(found.map((f) => trimPunct(f.text))).filter((v) => !namesSite(v, site));
 }
 
 /** The profile value that fits this field, if any. */
