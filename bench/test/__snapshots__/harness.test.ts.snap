@@ -1,0 +1,1288 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`evaluateSplit on a 2-step synthetic task > produces deterministic aggregates 1`] = `
+{
+  "counts": {
+    "mindactMissing": 0,
+    "ops": {
+      "CLICK": 1,
+      "SELECT": 0,
+      "TYPE": 1,
+    },
+    "reachable": 2,
+    "steps": 2,
+    "tasks": 1,
+    "tasksWithUnreachable": 0,
+    "unreachable": {
+      "byOp": {
+        "CLICK": 0,
+        "SELECT": 0,
+        "TYPE": 0,
+      },
+      "byReason": {},
+      "total": 0,
+    },
+  },
+  "llm": {
+    "fullgoal": {
+      "calls": 2,
+      "medianMs": 5,
+      "parseOkRate": 1,
+      "scoredCalls": 2,
+      "scoredParseOkRate": 1,
+      "statuses": {
+        "ok": 2,
+      },
+      "usd": 0.0002,
+    },
+    "goals": {
+      "calls": 1,
+      "medianMs": 5,
+      "parseOkRate": 1,
+      "scoredCalls": 1,
+      "scoredParseOkRate": 1,
+      "statuses": {
+        "ok": 1,
+      },
+      "usd": 0.0001,
+    },
+    "nogoal": {
+      "calls": 2,
+      "medianMs": 5,
+      "parseOkRate": 1,
+      "scoredCalls": 2,
+      "scoredParseOkRate": 1,
+      "statuses": {
+        "ok": 2,
+      },
+      "usd": 0.0002,
+    },
+    "pickgoal": {
+      "calls": 2,
+      "medianMs": 5,
+      "parseOkRate": 1,
+      "scoredCalls": 2,
+      "scoredParseOkRate": 1,
+      "statuses": {
+        "ok": 2,
+      },
+      "usd": 0.0002,
+    },
+  },
+  "methods": {
+    "halfnod_deck_fullgoal": {
+      "deck": {
+        "clicks": 1,
+        "covered": 1,
+        "fallback": 0,
+        "macroCoveredSteps": 1,
+        "pos1": 0,
+        "pos2": 0,
+        "pos3": 0,
+        "selectValueCardHits": 0,
+        "typeValueCardHits": 0,
+        "via": {
+          "covered": 1,
+          "macro": 1,
+        },
+      },
+      "noisyPerTask": {
+        "e005": {
+          "mean": 2.2105,
+          "median": 2.2105,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 2.7059,
+          "median": 2.7059,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 2.7059,
+        "median": 2.7059,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 0,
+            "median": 0,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 0,
+            "median": 0,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 1,
+          "median": 1,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 1,
+          "median": 1,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 2,
+          "median": 2,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 2,
+          "median": 2,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 1,
+        "median": 1,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 1.04,
+          "median": 1.04,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 2,
+          "median": 2,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 3,
+          "median": 3,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 31,
+          "ratioOfMeans": 31,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 31,
+          "ratioOfMeans": 31,
+          "tasks": 1,
+        },
+      },
+    },
+    "halfnod_deck_nogoal": {
+      "deck": {
+        "clicks": 1,
+        "covered": 0,
+        "fallback": 0,
+        "macroCoveredSteps": 0,
+        "pos1": 1,
+        "pos2": 0,
+        "pos3": 0,
+        "selectValueCardHits": 0,
+        "typeValueCardHits": 0,
+        "via": {
+          "card": 2,
+        },
+      },
+      "noisyPerTask": {
+        "e005": {
+          "mean": 66.5762,
+          "median": 66.5762,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 88.3945,
+          "median": 88.3945,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 88.3945,
+        "median": 88.3945,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 1,
+            "median": 1,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 1,
+            "median": 1,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 57,
+            "median": 57,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 57,
+            "median": 57,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 29,
+          "median": 29,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 29,
+          "median": 29,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 58,
+          "median": 58,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 58,
+          "median": 58,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 23,
+        "median": 23,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 30.16,
+          "median": 30.16,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 58,
+          "median": 58,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 87,
+          "median": 87,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 1.069,
+          "ratioOfMeans": 1.069,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 1.069,
+          "ratioOfMeans": 1.069,
+          "tasks": 1,
+        },
+      },
+    },
+    "halfnod_deck_pickgoal": {
+      "deck": {
+        "clicks": 1,
+        "covered": 1,
+        "fallback": 0,
+        "macroCoveredSteps": 1,
+        "pos1": 0,
+        "pos2": 0,
+        "pos3": 0,
+        "selectValueCardHits": 0,
+        "typeValueCardHits": 0,
+        "via": {
+          "covered": 1,
+          "macro": 1,
+        },
+      },
+      "noisyPerTask": {
+        "e005": {
+          "mean": 4.4211,
+          "median": 4.4211,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 5.4118,
+          "median": 5.4118,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 5.4118,
+        "median": 5.4118,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 0,
+            "median": 0,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 0,
+            "median": 0,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 1,
+          "median": 1,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 1,
+          "median": 1,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 2,
+        "median": 2,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 2.08,
+          "median": 2.08,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 6,
+          "median": 6,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 15.5,
+          "ratioOfMeans": 15.5,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 15.5,
+          "ratioOfMeans": 15.5,
+          "tasks": 1,
+        },
+      },
+    },
+    "halfnod_tree_fullgoal": {
+      "noisyPerTask": {
+        "e005": {
+          "mean": 5.5789,
+          "median": 5.5789,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 6.9412,
+          "median": 6.9412,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 6.9412,
+        "median": 6.9412,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 3,
+            "median": 3,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 3,
+            "median": 3,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 2.5,
+          "median": 2.5,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 2.5,
+          "median": 2.5,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 5,
+          "median": 5,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 5,
+          "median": 5,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 3,
+        "median": 3,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 2.6,
+          "median": 2.6,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 5,
+          "median": 5,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 7.5,
+          "median": 7.5,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 12.4,
+          "ratioOfMeans": 12.4,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 12.4,
+          "ratioOfMeans": 12.4,
+          "tasks": 1,
+        },
+      },
+    },
+    "halfnod_tree_nogoal": {
+      "noisyPerTask": {
+        "e005": {
+          "mean": 70.0111,
+          "median": 70.0111,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 92.9619,
+          "median": 92.9619,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 92.9619,
+        "median": 92.9619,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 59,
+            "median": 59,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 59,
+            "median": 59,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 30.5,
+          "median": 30.5,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 30.5,
+          "median": 30.5,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 61,
+          "median": 61,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 61,
+          "median": 61,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 24,
+        "median": 24,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 31.72,
+          "median": 31.72,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 61,
+          "median": 61,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 91.5,
+          "median": 91.5,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 1.0164,
+          "ratioOfMeans": 1.0164,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 1.0164,
+          "ratioOfMeans": 1.0164,
+          "tasks": 1,
+        },
+      },
+    },
+    "halfnod_tree_pickgoal": {
+      "noisyPerTask": {
+        "e005": {
+          "mean": 7.7895,
+          "median": 7.7895,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 9.6471,
+          "median": 9.6471,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 9.6471,
+        "median": 9.6471,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 3,
+            "median": 3,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 3,
+            "median": 3,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 2.5,
+          "median": 2.5,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 2.5,
+          "median": 2.5,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 7,
+          "median": 7,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 7,
+          "median": 7,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 4,
+        "median": 4,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 3.64,
+          "median": 3.64,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 7,
+          "median": 7,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 10.5,
+          "median": 10.5,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 8.8571,
+          "ratioOfMeans": 8.8571,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 8.8571,
+          "ratioOfMeans": 8.8571,
+          "tasks": 1,
+        },
+      },
+    },
+    "linear": {
+      "noisyPerTask": {
+        "e005": {
+          "mean": 68.5762,
+          "median": 68.5762,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 90.3945,
+          "median": 90.3945,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 90.3945,
+        "median": 90.3945,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 3,
+            "median": 3,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 3,
+            "median": 3,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 57,
+            "median": 57,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 57,
+            "median": 57,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 30,
+          "median": 30,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 30,
+          "median": 30,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 60,
+          "median": 60,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 60,
+          "median": 60,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 22,
+        "median": 22,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 31.2,
+          "median": 31.2,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 60,
+          "median": 60,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 90,
+          "median": 90,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 1.0333,
+          "ratioOfMeans": 1.0333,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 1.0333,
+          "ratioOfMeans": 1.0333,
+          "tasks": 1,
+        },
+      },
+    },
+    "rowcol": {
+      "noisyPerTask": {
+        "e005": {
+          "mean": 71.2909,
+          "median": 71.2909,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 95.0311,
+          "median": 95.0311,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 95.0311,
+        "median": 95.0311,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 4,
+            "median": 4,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 4,
+            "median": 4,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 58,
+            "median": 58,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 58,
+            "median": 58,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 31,
+          "median": 31,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 31,
+          "median": 31,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 62,
+          "median": 62,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 62,
+          "median": 62,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 24,
+        "median": 24,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 32.24,
+          "median": 32.24,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 62,
+          "median": 62,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 93,
+          "median": 93,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 1,
+          "ratioOfMeans": 1,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 1,
+          "ratioOfMeans": 1,
+          "tasks": 1,
+        },
+      },
+    },
+    "tree_mindact": {
+      "noisyPerTask": {
+        "e005": {
+          "mean": 67.5235,
+          "median": 67.5235,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 89.218,
+          "median": 89.218,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 89.218,
+        "median": 89.218,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 57,
+            "median": 57,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 57,
+            "median": 57,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 29.5,
+          "median": 29.5,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 29.5,
+          "median": 29.5,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 59,
+          "median": 59,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 59,
+          "median": 59,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 22,
+        "median": 22,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 30.68,
+          "median": 30.68,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 59,
+          "median": 59,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 88.5,
+          "median": 88.5,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 1.0508,
+          "ratioOfMeans": 1.0508,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 1.0508,
+          "ratioOfMeans": 1.0508,
+          "tasks": 1,
+        },
+      },
+    },
+    "tree_prior": {
+      "noisyPerTask": {
+        "e005": {
+          "mean": 68.8532,
+          "median": 68.8532,
+          "n": 1,
+        },
+        "e015": {
+          "mean": 91.4325,
+          "median": 91.4325,
+          "n": 1,
+        },
+      },
+      "noisySecondsPerTask1s": {
+        "mean": 91.4325,
+        "median": 91.4325,
+        "n": 1,
+      },
+      "perOp": {
+        "CLICK": {
+          "all": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 2,
+            "median": 2,
+            "n": 1,
+          },
+        },
+        "SELECT": {
+          "all": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+          "reachable": {
+            "mean": null,
+            "median": null,
+            "n": 0,
+          },
+        },
+        "TYPE": {
+          "all": {
+            "mean": 58,
+            "median": 58,
+            "n": 1,
+          },
+          "reachable": {
+            "mean": 58,
+            "median": 58,
+            "n": 1,
+          },
+        },
+      },
+      "perStep": {
+        "all": {
+          "mean": 30,
+          "median": 30,
+          "n": 2,
+        },
+        "reachable": {
+          "mean": 30,
+          "median": 30,
+          "n": 2,
+        },
+      },
+      "perTask": {
+        "all": {
+          "mean": 60,
+          "median": 60,
+          "n": 1,
+        },
+        "reachable": {
+          "mean": 60,
+          "median": 60,
+          "n": 1,
+        },
+      },
+      "pressesPerTask": {
+        "mean": 23,
+        "median": 23,
+        "n": 1,
+      },
+      "secondsPerTask": {
+        "0.52": {
+          "mean": 31.2,
+          "median": 31.2,
+          "n": 1,
+        },
+        "1.00": {
+          "mean": 60,
+          "median": 60,
+          "n": 1,
+        },
+        "1.50": {
+          "mean": 90,
+          "median": 90,
+          "n": 1,
+        },
+      },
+      "vsRowcol": {
+        "all": {
+          "meanOfRatios": 1.0333,
+          "ratioOfMeans": 1.0333,
+          "tasks": 1,
+        },
+        "reachable": {
+          "meanOfRatios": 1.0333,
+          "ratioOfMeans": 1.0333,
+          "tasks": 1,
+        },
+      },
+    },
+  },
+  "pickgoal": {
+    "failed": 0,
+    "meanJaccard": 0.5,
+    "meanPosition": 2,
+    "positions": {
+      "2": 1,
+    },
+    "tasks": 1,
+    "zeroJaccardTasks": 0,
+  },
+  "usd": {
+    "byRegime": {
+      "fullgoal": 0.0002,
+      "goals": 0.0001,
+      "nogoal": 0.0002,
+      "pickgoal": 0.0002,
+    },
+    "total": 0.0007,
+  },
+}
+`;

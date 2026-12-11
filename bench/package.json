@@ -6,6 +6,8 @@
   "scripts": {
     "featurize": "tsx src/featurize-cli.ts",
     "pilot": "tsx src/pilot.ts",
+    "run": "tsx src/run.ts",
+    "report": "tsx src/report.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
