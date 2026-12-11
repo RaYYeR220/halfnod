@@ -1,4 +1,4 @@
-import { TEST_INTERVAL_MS, activate, expect, panelText, pressWhenLit, setSettings, test, waitForCard } from './harness';
+import { TEST_INTERVAL_MS, activate, expect, panelText, pressWhenLit, setSettings, test, waitForCard, waitForLit } from './harness';
 
 test.beforeEach(async ({ worker, server }) => {
   await setSettings(worker, { intervalMs: TEST_INTERVAL_MS, loopsBeforePause: 0, apiBase: server.url, mode: 'halfnod', switches: 1 });
@@ -77,4 +77,37 @@ test('when the API refuses, scanning goes on with local predictions', async ({ p
   await expect.poll(() => panelText(page)).toContain('AI paused — local predictions');
   expect(server.requests.length).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => document.querySelectorAll('halfnod-overlay')[0]?.shadowRoot?.querySelectorAll('.hn-card').length)).toBeGreaterThan(0);
+});
+
+test('the background toggle turns Halfnod on, and it stays on after navigating', async ({ page, server, context, worker }) => {
+  await page.goto(`${server.url}/shop.html`);
+  const extensionId = new URL(worker.url()).host;
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  const toggled = await options.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: '*://127.0.0.1/*shop.html' });
+    return chrome.runtime.sendMessage({ type: 'toggle', tabId: tab?.id });
+  });
+  expect(toggled).toEqual({ active: true });
+  await options.close();
+  await page.bringToFront();
+  await expect.poll(() => panelText(page)).toContain('Halfnod');
+
+  await page.goto(`${server.url}/rerender.html`);
+  await expect.poll(() => panelText(page), { timeout: 10_000 }).toContain('Add to cart');
+});
+
+test('a press message from the extension selects what is lit at the press time', async ({ page, server, worker }) => {
+  await page.goto(`${server.url}/shop.html`);
+  await activate(page);
+  await waitForCard(page, /^Click "Add to cart"$/);
+  const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ url: '*://127.0.0.1/*shop.html' }))[0]?.id);
+  await waitForLit(page, /^Click "Add to cart"$/, false);
+  await waitForLit(page, /^Click "Add to cart"$/, true);
+  const reply = await worker.evaluate(
+    (id) => chrome.tabs.sendMessage(id as number, { type: 'press', tPress: performance.timeOrigin + performance.now() }),
+    tabId,
+  );
+  expect(reply).toEqual({ ok: true });
+  await expect(page.locator('#cart')).toHaveText('Cart (1)');
 });

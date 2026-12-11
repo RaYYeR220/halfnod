@@ -86,6 +86,8 @@ export function createOverlay(doc: Document): Overlay {
     coveredBottom() {
       const view = doc.defaultView;
       if (!host.isConnected || !view) return 0;
+      // Before the first render the panel is empty; assume its usual height.
+      if (panel.childElementCount === 0) return 260;
       const r = panel.getBoundingClientRect();
       return r.height > 0 ? Math.max(0, view.innerHeight - r.top) + 8 : 0;
     },

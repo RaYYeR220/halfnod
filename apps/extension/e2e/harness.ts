@@ -87,22 +87,25 @@ export function panelText(page: Page): Promise<string> {
   return page.evaluate(() => document.querySelector('halfnod-overlay')?.shadowRoot?.querySelector('.hn-panel')?.textContent ?? '');
 }
 
-/**
- * Waits for an item matching `pattern` to light up and presses the switch in the same frame,
- * so the press lands early inside that item's highlight window.
- */
-export async function pressWhenLit(page: Page, pattern: RegExp, timeout = 15_000): Promise<void> {
+/** Resolves on the first frame in which the lit item's label does (want=true) or does not match. */
+export async function waitForLit(page: Page, pattern: RegExp, want: boolean, timeout = 15_000): Promise<void> {
   await page.waitForFunction(
-    ({ source, flags }) => {
-      const re = new RegExp(source, flags);
-      const root = document.querySelector('halfnod-overlay')?.shadowRoot;
-      const lit = root?.querySelector<HTMLElement>('.hn-panel .is-lit');
-      const label = lit?.dataset.label ?? '';
-      return re.test(label);
+    ({ source, flags, want }) => {
+      const lit = document.querySelector('halfnod-overlay')?.shadowRoot?.querySelector<HTMLElement>('.hn-panel .is-lit');
+      return new RegExp(source, flags).test(lit?.dataset.label ?? '') === want;
     },
-    { source: pattern.source, flags: pattern.flags },
+    { source: pattern.source, flags: pattern.flags, want },
     { polling: 'raf', timeout },
   );
+}
+
+/**
+ * Presses the switch right after an item matching `pattern` lights up. Waiting for the change
+ * (not merely for the item being lit) puts the press at the start of its highlight window.
+ */
+export async function pressWhenLit(page: Page, pattern: RegExp, timeout = 15_000): Promise<void> {
+  await waitForLit(page, pattern, false, timeout);
+  await waitForLit(page, pattern, true, timeout);
   await page.keyboard.press('Space');
 }
 

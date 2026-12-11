@@ -88,6 +88,8 @@ const MARKS_EVERY_MS = 200;
 const PREV_KEEP = 20;
 /** After a failed or refused API call, stay on local predictions this long. */
 const AI_RETRY_MS = 60_000;
+/** Least time between two calls to the ranking API from one page. */
+const REMOTE_MIN_MS = 3000;
 const KEY_NAMES: Record<string, string> = { Space: 'Space', Enter: 'Enter' };
 
 function menuHash(items: ScanItem[]): string {
@@ -139,6 +141,8 @@ export function createController(deps: ControllerDeps): Controller {
   let inflight: string | null = null;
   let ai: AiState = 'on';
   let aiRetryAt = 0;
+  let lastRemoteAt = -Infinity;
+  let remoteTimer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
   let lastRefresh = 0;
 
@@ -146,6 +150,11 @@ export function createController(deps: ControllerDeps): Controller {
   let root: ScanItem[] = [];
   let scanner: Scanner | SteppedScanner = makeScanner();
   let shown: ScanState | null = null;
+  /**
+   * A freshly loaded menu restarts its scan on the next animation frame, when it can first be painted:
+   * a slow frame after a load would otherwise eat most of the first item's highlight time.
+   */
+  let restartOnFrame: ScanItem[] | null = null;
   let lastAction: { node: Element; before: string | null; op: Op; url: string } | null = null;
 
   let overlay: Overlay | null = null;
@@ -217,13 +226,23 @@ export function createController(deps: ControllerDeps): Controller {
       return;
     }
     const key = pageKey;
-    if ((llm && llmKey === key) || pending?.key === key || inflight) return;
-    if (performance.now() < aiRetryAt) {
+    if ((llm && llmKey === key) || pending?.key === key || inflight || remoteTimer) return;
+    const now = performance.now();
+    if (now < aiRetryAt) {
       ai = 'paused';
+      return;
+    }
+    if (now - lastRemoteAt < REMOTE_MIN_MS) {
+      // Pages that keep changing would otherwise ask on every change; ask once, a little later.
+      remoteTimer = setTimeout(() => {
+        remoteTimer = undefined;
+        if (active) requestRemote();
+      }, REMOTE_MIN_MS - (now - lastRemoteAt));
       return;
     }
     const body = rankBody(h, local, tab.goal, tab.prev, host());
     if (body.cands.length === 0) return;
+    lastRemoteAt = now;
     inflight = key;
     ai = 'thinking';
     void remotePredict(body, deps.sendRank).then((ranking) => {
@@ -263,6 +282,7 @@ export function createController(deps: ControllerDeps): Controller {
   function load(items: ScanItem[]): void {
     root = items;
     scanner.load(items);
+    restartOnFrame = items;
     shown = null;
   }
 
@@ -276,8 +296,11 @@ export function createController(deps: ControllerDeps): Controller {
     draw();
   }
 
+  /** Index of the element in the current harvest (ids are positions), or -1 if the page moved on. */
   function indexOfEl(el: El): number {
-    return h.els.indexOf(el);
+    const i = Number(el.id.slice(1));
+    const cur = h.els[i];
+    return cur && (cur === el || signature(cur) === signature(el)) ? i : -1;
   }
 
   function llmValues(el: El): string[] {
@@ -782,6 +805,12 @@ export function createController(deps: ControllerDeps): Controller {
   function frame(): void {
     raf = 0;
     if (!active) return;
+    if (restartOnFrame) {
+      const st0 = scanner.state();
+      if (restartOnFrame === root && st0.level === root && st0.path.length === 0) scanner.load(root);
+      restartOnFrame = null;
+      shown = null;
+    }
     const now = performance.now();
     if (notice && notice.until <= now) {
       notice = null;
@@ -872,6 +901,8 @@ export function createController(deps: ControllerDeps): Controller {
       active = false;
       if (raf) win.cancelAnimationFrame(raf);
       raf = 0;
+      clearTimeout(remoteTimer);
+      remoteTimer = undefined;
       watch(false);
       overlay?.unmount();
       deps.log.log('deactivate');
@@ -889,6 +920,7 @@ export function createController(deps: ControllerDeps): Controller {
 
     press(t) {
       if (!active) return;
+      restartOnFrame = null;
       overlay?.flash();
       if (busy) {
         deps.log.log('press', { t, ignored: 'busy' });
@@ -922,6 +954,7 @@ export function createController(deps: ControllerDeps): Controller {
       if (!active || busy) return;
       const s = scanner as SteppedScanner;
       if (typeof s.next !== 'function') return;
+      restartOnFrame = null;
       s.next();
       userPaused = false;
       const st = s.state();
@@ -932,6 +965,7 @@ export function createController(deps: ControllerDeps): Controller {
 
     back() {
       if (!active || busy) return;
+      restartOnFrame = null;
       const r = scanner.back();
       deps.log.log('back', { result: r, flow: flow.kind });
       userPaused = false;
