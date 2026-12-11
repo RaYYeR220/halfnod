@@ -38,9 +38,9 @@ describe('rankBody', () => {
     const long = 'x'.repeat(100);
     const els = [...shop, el('e5', 'button', long, 60)];
     const probs = [0.1, 0.2, 0.4, 0.05, 0, 0.25];
-    const body = rankBody({ els }, probs, 'buy', ['[a]  Home -> CLICK'], 'shop.example', 3);
+    const body = rankBody({ els }, probs, 'buy', ['[a]  Home -> CLICK'], 3);
     expect(body.cands.map((c) => c.idx).sort()).toEqual([1, 2, 5]);
-    expect(body.host).toBe('shop.example');
+    expect(body).not.toHaveProperty('host');
     expect(body.goal).toBe('buy');
     for (const { el: sent } of body.cands) {
       expect(sent.text.length).toBeLessThanOrEqual(60);
@@ -49,7 +49,7 @@ describe('rankBody', () => {
   });
 
   it('never sends elements the filter dropped or that have zero probability', () => {
-    const body = rankBody({ els: shop }, [0.5, 0.5, 0, 0, 0], null, [], 'shop.example');
+    const body = rankBody({ els: shop }, [0.5, 0.5, 0, 0, 0], null, []);
     expect(body.cands.map((c) => c.idx).sort()).toEqual([0, 1]);
   });
 });
@@ -69,7 +69,7 @@ describe('readRanking', () => {
 });
 
 describe('remotePredict', () => {
-  const body = rankBody({ els: shop }, [0.2, 0.2, 0.2, 0.2, 0], null, [], 'shop.example');
+  const body = rankBody({ els: shop }, [0.2, 0.2, 0.2, 0.2, 0], null, []);
   const ranking: LlmRanking = { order: [2], probs: [0.9], values: {}, macros: [], status: 'ok' };
 
   it('returns the ranking the background got', async () => {

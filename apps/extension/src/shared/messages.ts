@@ -8,7 +8,6 @@ export interface RankBody {
   goal: string | null;
   prev: string[];
   cands: { idx: number; el: El }[];
-  host: string;
 }
 
 /** 'model': the service answered, but the model's answer could not be used (garbled or timed out). */

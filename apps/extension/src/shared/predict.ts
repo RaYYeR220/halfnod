@@ -57,7 +57,7 @@ function compact(el: El): El {
 }
 
 /** Request body for /api/rank: the k most likely elements (reading order), compacted. */
-export function rankBody(h: { els: El[] }, probs: number[], goal: string | null, prev: string[], host: string, k: number = LLM_TOP_K): RankBody {
+export function rankBody(h: { els: El[] }, probs: number[], goal: string | null, prev: string[], k: number = LLM_TOP_K): RankBody {
   const cands = llmCandidates({ els: h.els }, probs, k)
     .filter(({ idx }) => probs[idx] > 0)
     .map(({ idx, el }) => ({ idx, el: compact(el) }));
@@ -65,7 +65,6 @@ export function rankBody(h: { els: El[] }, probs: number[], goal: string | null,
     goal: goal?.trim() ? goal.trim() : null,
     prev: prev.slice(-SENT_PREV_MAX).map((p) => (p.length > SENT_PREV_LEN ? p.slice(0, SENT_PREV_LEN) : p)),
     cands,
-    host,
   };
 }
 

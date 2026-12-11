@@ -24,13 +24,13 @@ const LOG_WRITE_MS = 1000;
 async function rank(body: RankBody, senderUrl: string | undefined): Promise<RankReply> {
   const s = await loadSettings();
   if (!s.ai) return { ok: false, reason: 'off' };
-  let pageHost = body.host;
+  let pageHost = '';
   try {
     if (senderUrl) pageHost = new URL(senderUrl).hostname;
   } catch {
-    // keep the host the page reported
+    pageHost = '';
   }
-  if (isExcluded(pageHost, s.exclusions) || isExcluded(body.host, s.exclusions)) return { ok: false, reason: 'off' };
+  if (!pageHost || isExcluded(pageHost, s.exclusions)) return { ok: false, reason: 'off' };
   const t0 = performance.now();
   let res: Response;
   try {

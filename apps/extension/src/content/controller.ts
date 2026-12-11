@@ -280,7 +280,7 @@ export function createController(deps: ControllerDeps): Controller {
       }, REMOTE_MIN_MS - (now - lastRemoteAt));
       return;
     }
-    const body = rankBody(h, local, tab.goal, tab.prev, host());
+    const body = rankBody(h, local, tab.goal, tab.prev);
     if (body.cands.length === 0) return;
     lastRemoteAt = now;
     inflight = key;

@@ -34,7 +34,7 @@ test('one press on the top prediction (the first tree leaf) adds to cart; row-co
   await expect(page.locator('#cart')).toHaveText('Cart (1)');
 
   const sent = server.requests.at(-1);
-  expect(sent?.host).toBe('127.0.0.1');
+  expect(sent).not.toHaveProperty('host');
   expect(sent?.cands.length).toBeGreaterThan(0);
   for (const c of sent?.cands ?? []) {
     expect(c.el.text.length).toBeLessThanOrEqual(60);
