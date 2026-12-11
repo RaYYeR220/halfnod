@@ -16,10 +16,11 @@ This is a pilot with the builder as the participant (n = 1, not a switch user). 
 2. **Pair the phone.** Click the Halfnod icon → **Phone switch** → **Pair phone**. Scan the code with the phone's camera; the phone opens the Halfnod switch page and shows **Connected**. The popup says **Phone connected**. Keep the phone page open with the screen on for the whole session (it reconnects by itself if the screen locks).
 3. **Phone language.** Goals are said in English. If the phone's browser runs in another language, switch the browser (or the phone) to English for the session, so dictation listens for English.
 4. **Timing check.** Halfnod icon → **All options** → **Timing check** → **Start the timing check**. Twelve tries: press the phone when the box marked **Target** lights up. At the end Halfnod saves the suggested time per item. Write it down. Keep this time for both modes; do not change it during the session.
-5. **Check the other options** (same page): Halfnod menu = **Page scan, with a value card on top when Halfnod is confident**; Switches = **One switch**; Pause after **3** full rounds; **Ask the ranking service** on.
-6. **Window.** Chrome at 100 % zoom, full screen (Ctrl+Cmd+F) so the page gets the most room above the Halfnod panel. Close other tabs.
-7. **Warm-up (not recorded as a task).** Open <https://en.wikipedia.org/wiki/Special:Random>, press the phone once to turn Halfnod on, and spend two minutes in each mode: open a link, type a word with the scanning keyboard, use **Next page** and **Back**. Switch mode in the Halfnod popup (**Scanning**: Halfnod / Row-column).
-8. **Clear the log after the warm-up.** All options → **Session log** → **Clear the log** → press again to confirm.
+5. **Phone latency.** On the computer open https://halfnod.vercel.app/switch/latency, scan its QR code with the phone, press when the target flashes until 50 samples are recorded, then **Download JSON** and keep it with the session files.
+6. **Check the other options** (same page): Halfnod menu = **Page scan, with a value card on top when Halfnod is confident**; Switches = **One switch**; Pause after **3** full rounds; **Ask the ranking service** on.
+7. **Window.** Chrome at 100 % zoom, full screen (Ctrl+Cmd+F) so the page gets the most room above the Halfnod panel. Close other tabs.
+8. **Warm-up (not recorded as a task).** Open <https://en.wikipedia.org/wiki/Special:Random>, press the phone once to turn Halfnod on, and spend two minutes in each mode: open a link, type a word with the scanning keyboard, use **Next page** and **Back**. Switch mode in the Halfnod popup (**Scanning**: Halfnod / Row-column).
+9. **Clear the log after the warm-up.** All options → **Session log** → **Clear the log** → press again to confirm.
 
 ## The six tasks
 
