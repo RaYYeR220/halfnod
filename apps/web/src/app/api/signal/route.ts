@@ -45,8 +45,9 @@ export async function POST(req: Request): Promise<Response> {
   try {
     const kv = getKV();
     const n = await kv.incr(counterKey(room));
-    await kv.expire(counterKey(room), ROOM_TTL_S);
+    // A refused message does not keep a full room alive: it empties 600 s after the last accepted one.
     if (n > MAX_ROOM_MSGS) return json({ error: 'full' }, 429, req);
+    await kv.expire(counterKey(room), ROOM_TTL_S);
     const to: Peer = from === 'ext' ? 'phone' : 'ext';
     await kv.rpush(boxKey(room, to), JSON.stringify({ n, msg }));
     await kv.expire(boxKey(room, to), ROOM_TTL_S);
