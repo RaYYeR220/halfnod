@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Live deals</title>
+    <style>
+      body { margin: 0; padding: 24px; font: 16px/1.4 system-ui, sans-serif; }
+      button { padding: 10px 16px; font: inherit; margin-right: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>Live deals</h1>
+    <p id="cart">Cart (0)</p>
+    <p id="removed">Removed (0)</p>
+    <div id="card"></div>
+    <script>
+      // Re-renders the card from scratch the way a client framework does, with delegated handlers,
+      // so a click on a node from an earlier render goes nowhere.
+      const params = new URLSearchParams(location.search);
+      // ?onkey=rerender re-renders on every keydown, ?onkey=vanish drops the Add button on the
+      // first one. The page's own capture listener runs before any added later, so the switch
+      // press always meets the new DOM.
+      const every = Number(params.get('every') || 2000);
+      const onkey = params.get('onkey');
+      let added = 0;
+      let removed = 0;
+      let tick = 0;
+      let gone = false;
+      const card = document.getElementById('card');
+      function render() {
+        tick += 1;
+        card.innerHTML =
+          '<h2>Headlamp 400</h2><p>Render ' + tick + '</p>' +
+          (gone ? '<p>Sold out</p>' : '<button type="button" data-act="add">Add to cart</button>') +
+          '<button type="button" data-act="remove">Remove</button>';
+      }
+      if (onkey) {
+        window.addEventListener(
+          'keydown',
+          (e) => {
+            if (e.code !== 'Space') return;
+            if (onkey === 'vanish') gone = true;
+            render();
+          },
+          true,
+        );
+      }
+      card.addEventListener('click', (e) => {
+        const act = e.target.closest('[data-act]')?.dataset.act;
+        if (act === 'add') document.getElementById('cart').textContent = 'Cart (' + ++added + ')';
+        if (act === 'remove') document.getElementById('removed').textContent = 'Removed (' + ++removed + ')';
+      });
+      render();
+      setInterval(render, every);
+    </script>
+  </body>
+</html>

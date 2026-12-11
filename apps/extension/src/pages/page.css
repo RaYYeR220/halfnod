@@ -1,0 +1,164 @@
+@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+
+:root {
+  --hn-bg: #0a0a0b;
+  --hn-surface: #17171a;
+  --hn-fg: #f7f5f0;
+  --hn-fg-2: #d9d6cf;
+  --hn-line: #6b6964;
+  --hn-accent: #ff5a1f;
+  --hn-ink: #0a0a0b;
+  --hn-font: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --hn-text: 18px;
+  --hn-radius: 12px;
+
+  color-scheme: dark;
+  background: var(--hn-bg);
+  color: var(--hn-fg);
+  font-family: var(--hn-font);
+  font-size: var(--hn-text);
+  line-height: 1.4;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+
+h1 {
+  font-size: 28px;
+}
+
+h2 {
+  font-size: 22px;
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+.muted {
+  color: var(--hn-fg-2);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 2px solid var(--hn-line);
+  border-radius: var(--hn-radius);
+  background: var(--hn-surface);
+  cursor: pointer;
+}
+
+button.primary {
+  border-color: var(--hn-fg);
+  background: var(--hn-fg);
+  color: var(--hn-ink);
+  font-weight: 700;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+input[type='text'],
+input[type='email'],
+input[type='tel'],
+input[type='url'],
+input[type='number'],
+textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 2px solid var(--hn-line);
+  border-radius: var(--hn-radius);
+  background: var(--hn-surface);
+}
+
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--hn-fg);
+}
+
+input[type='radio'],
+input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--hn-fg);
+}
+
+:focus-visible {
+  outline: 3px solid var(--hn-fg);
+  outline-offset: 2px;
+}
+
+fieldset {
+  margin: 0 0 16px;
+  padding: 12px 16px 16px;
+  border: 2px solid var(--hn-line);
+  border-radius: var(--hn-radius);
+}
+
+legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+label {
+  display: block;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.field {
+  margin: 0 0 14px;
+}
+
+.field > span {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.status {
+  min-height: 1.4em;
+  font-weight: 700;
+}
