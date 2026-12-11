@@ -312,6 +312,8 @@ function table(doc: { tasks: Record<string, unknown>[] }): string {
     '',
     `A perfect single-switch user (it always presses at the right moment) on six live websites, one run per mode, ${INTERVAL_MS / 1000} s per item. Steps are highlight moves, presses are switch presses, both read from the extension's own session log from Start task to the last action. Halfnod got the goal as a phone goal message. These complement the Mind2Web benchmark; they are not user results.`,
     '',
+    'Each run starts from a fresh browser profile (sites remember sort orders and recent searches). One run per mode on live pages that change: an earlier set of runs gave 90 instead of 64 row-column steps on Wikipedia, so read single-task differences with care. Model latency is the time to a usable answer from the production ranking API.',
+    '',
     '| Task | Site | Actions | Row-column steps | Halfnod steps | Row-column presses | Halfnod presses | Row-column s | Halfnod s |',
     '|---|---|---:|---:|---:|---:|---:|---:|---:|',
   ];
