@@ -196,7 +196,7 @@ function llm(results: SplitResult[]): string {
       rows.push([r.split, k, String(c.calls), pct(c.parseOkRate), st, c.medianMs === null ? '–' : `${c.medianMs} ms`, usd(c.usd)]);
     }
   }
-  return table(['Split', 'Calls', 'Count', 'Parse ok', 'Statuses', 'Median latency', 'Cost'], rows);
+  return table(['Split', 'Call', 'Count', 'Parse ok', 'Statuses', 'Median latency', 'Cost'], rows);
 }
 
 function spend(results: SplitResult[]): string {
