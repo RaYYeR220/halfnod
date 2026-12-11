@@ -16,12 +16,14 @@
   },
   "dependencies": {
     "@halfnod/engine": "workspace:*",
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "web": "workspace:*"
   },
   "devDependencies": {
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
+    "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
