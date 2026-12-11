@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { createRemote, isPairingRoom, roomFromHash, type Remote, type RemoteStatus } from '../../lib/rtc';
 import { switchStatus } from './status';
+import { VoiceBar } from './voice-bar';
 
 const ROOM_KEY = 'halfnod.switch.room';
 /** Two presses closer than this are one shaky press. */
@@ -149,19 +150,22 @@ export function SwitchApp() {
         {line.detail && <span className="sw-detail"> · {line.detail}</span>}
       </p>
       {paired ? (
-        <button
-          type="button"
-          className="sw-button"
-          aria-describedby="sw-hint"
-          onPointerDown={onPointerDown}
-          onClick={onClick}
-          onKeyDown={onKeyDown}
-          onKeyUp={onKeyUp}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <span className="sw-label">Press</span>
-          <span key={pulse} className={pulse > 0 ? (missed ? 'sw-pulse is-missed' : 'sw-pulse') : 'sw-pulse is-idle'} aria-hidden="true" />
-        </button>
+        <>
+          <button
+            type="button"
+            className="sw-button"
+            aria-describedby="sw-hint"
+            onPointerDown={onPointerDown}
+            onClick={onClick}
+            onKeyDown={onKeyDown}
+            onKeyUp={onKeyUp}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <span className="sw-label">Press</span>
+            <span key={pulse} className={pulse > 0 ? (missed ? 'sw-pulse is-missed' : 'sw-pulse') : 'sw-pulse is-idle'} aria-hidden="true" />
+          </button>
+          <VoiceBar send={(text) => remote.current?.goal(text) ?? false} />
+        </>
       ) : (
         <div className="sw-help">
           <p>On your computer, open Halfnod, choose “Pair phone” and scan the code with this phone’s camera.</p>
