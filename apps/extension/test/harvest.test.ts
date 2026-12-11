@@ -88,11 +88,46 @@ describe('harvest', () => {
     expect(harvest(document).els[0].href).toBe('https://shop.example/item/42');
   });
 
-  it('flags pages with a password field, even a hidden one', () => {
+  it('flags pages with a password field on show, or in a login form on show', () => {
     document.body.innerHTML = `<button>Sign in</button>`;
     expect(harvest(document).hasPassword).toBe(false);
-    document.body.innerHTML = `<form style="display:none"><input type="password"></form><button>Sign in</button>`;
+    document.body.innerHTML = `<form><input type="password"></form><button>Sign in</button>`;
     expect(harvest(document).hasPassword).toBe(true);
+    // A two-step login: the form is on screen, its password step still hidden.
+    document.body.innerHTML = `<form><input type="email"><input type="password" style="display:none"></form>`;
+    expect(harvest(document).hasPassword).toBe(true);
+    document.body.innerHTML = `<div aria-hidden="true"><input type="password"></div><button>Go</button>`;
+    expect(harvest(document).hasPassword).toBe(true);
+  });
+
+  it('does not flag a page for a sign-in form hidden in a closed dialog', () => {
+    // Many sites keep their login dialog in every page; the person cannot type into it until it opens.
+    document.body.innerHTML = `<div style="display:none"><form><input type="password"></form></div><button>Sign in</button>`;
+    expect(harvest(document).hasPassword).toBe(false);
+  });
+
+  it("reads a combobox's open suggestion list even when the site marks it aria-hidden", () => {
+    document.body.innerHTML = `
+      <input role="combobox" aria-expanded="true" aria-controls="list" placeholder="Search">
+      <ul id="list" role="listbox" aria-hidden="true">
+        <li role="option">Dune: Part Two</li>
+        <li role="option">Dune</li>
+      </ul>
+      <div aria-hidden="true"><button>Muted</button></div>`;
+    expect(harvest(document).els.map((el) => el.text)).toEqual(['Search', 'Dune: Part Two', 'Dune']);
+  });
+
+  it('reads the options of a listbox, not the list as one element', () => {
+    expect(texts(`<div role="listbox"><div role="option">Kraków</div><div role="option">Krakow am See</div></div>`)).toEqual(['Kraków', 'Krakow am See']);
+    expect(texts(`<div role="listbox" aria-label="Colour" tabindex="0"></div>`)).toEqual(['Colour']);
+  });
+
+  it('keeps skipping an aria-hidden list when its combobox is closed', () => {
+    expect(
+      texts(`
+      <input role="combobox" aria-expanded="false" aria-controls="list" placeholder="Search">
+      <ul id="list" role="listbox" aria-hidden="true"><li role="option">Stale</li></ul>`),
+    ).toEqual(['Search']);
   });
 
   it('gives boxes in document coordinates', () => {

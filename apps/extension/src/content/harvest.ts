@@ -52,7 +52,10 @@ function kindOf(el: Element): Kind {
   if (CONTROL_TAGS.has(tag) || isEditable(el)) return 'control';
   if (tag === 'button' || tag === 'summary') return 'interactive';
   if (tag === 'a' && el.hasAttribute('href')) return 'interactive';
-  if (roleOf(el).split(/\s+/).some((r) => INTERACTIVE_ROLES.has(r))) return 'interactive';
+  const roles = roleOf(el).split(/\s+/);
+  // A listbox holding options is a container: the options are what gets picked, not the whole list.
+  if (roles.includes('listbox') && el.querySelector('[role~=option], button, a[href], input')) return null;
+  if (roles.some((r) => INTERACTIVE_ROLES.has(r))) return 'interactive';
   if (el.hasAttribute('onclick')) return 'interactive';
   const tabindex = el.getAttribute('tabindex');
   if (tabindex !== null && tabindex.trim() !== '' && Number(tabindex) >= 0) return 'interactive';
@@ -73,8 +76,38 @@ function parentOf(el: Element): Element | null {
   return root instanceof ShadowRoot ? root.host : null;
 }
 
-function hiddenFromAccessibility(el: Element): boolean {
-  return el.getAttribute('aria-hidden') === 'true' || el.hasAttribute('inert');
+function isAriaHidden(el: Element): boolean {
+  return el.getAttribute('aria-hidden') === 'true';
+}
+
+function rendered(el: Element): boolean {
+  return isVisible(el, el.getBoundingClientRect());
+}
+
+/**
+ * A password field the person could be typing into: one on show, or a hidden step of a login form that
+ * is on show. A sign-in form kept in a closed dialog (many sites ship one on every page) does not count.
+ */
+function livePassword(input: Element): boolean {
+  if (rendered(input)) return true;
+  const form = (input as HTMLInputElement).form;
+  return Boolean(form && rendered(form));
+}
+
+/**
+ * The suggestion lists of open comboboxes (what aria-controls or aria-owns of an expanded field points
+ * at). Some sites mark such a list aria-hidden while it is on screen; it is still what a person picks from.
+ */
+function openPopups(doc: Document | ShadowRoot): Set<Element> {
+  const out = new Set<Element>();
+  for (const field of Array.from(doc.querySelectorAll('[aria-expanded="true"][aria-controls], [aria-expanded="true"][aria-owns]'))) {
+    const ids = `${field.getAttribute('aria-controls') ?? ''} ${field.getAttribute('aria-owns') ?? ''}`.split(/\s+/).filter(Boolean);
+    for (const id of ids) {
+      const popup = rootOf(field).getElementById(id);
+      if (popup) out.add(popup);
+    }
+  }
+  return out;
 }
 
 function isVisible(el: Element, rect: DOMRect): boolean {
@@ -243,13 +276,21 @@ export function harvest(doc: Document, opts: HarvestOptions = {}): Harvested {
     return !parent || view.getComputedStyle(parent).cursor !== 'pointer';
   };
 
-  const walk = (parent: ParentNode, inside: boolean, off: Offset): void => {
+  const popups = openPopups(doc);
+  const holdsPopup = (el: Element): boolean => {
+    for (const p of popups) if (el.contains(p)) return true;
+    return false;
+  };
+
+  /** `muted`: inside an aria-hidden subtree, where only an open combobox's list is read. */
+  const walk = (parent: ParentNode, inside: boolean, off: Offset, muted = false): void => {
     for (const el of Array.from(parent.children)) {
       const tag = el.localName;
-      if (tag === 'input' && (el.getAttribute('type') ?? '').toLowerCase() === 'password') hasPassword = true;
-      if (SKIP_TAGS.has(tag)) continue;
-      if (hiddenFromAccessibility(el)) {
-        if (el.querySelector(PASSWORD)) hasPassword = true;
+      if (tag === 'input' && (el.getAttribute('type') ?? '').toLowerCase() === 'password' && livePassword(el)) hasPassword = true;
+      if (SKIP_TAGS.has(tag) || el.hasAttribute('inert')) continue;
+      const hidden = popups.has(el) ? false : muted || isAriaHidden(el);
+      if (hidden) {
+        if (popups.size > 0 && holdsPopup(el)) walk(el, inside, off, true);
         continue;
       }
 
@@ -278,7 +319,7 @@ export function harvest(doc: Document, opts: HarvestOptions = {}): Harvested {
       inner = null;
     }
     if (!inner?.body) return;
-    if (inner.querySelector(PASSWORD)) hasPassword = true;
+    if (Array.from(inner.querySelectorAll(PASSWORD)).some(livePassword)) hasPassword = true;
     const r = frame.getBoundingClientRect();
     const view = frame.ownerDocument.defaultView;
     const scroll = off.frame ? { x: 0, y: 0 } : { x: view?.scrollX ?? 0, y: view?.scrollY ?? 0 };
@@ -290,7 +331,7 @@ export function harvest(doc: Document, opts: HarvestOptions = {}): Harvested {
   };
 
   if (doc.body) walk(doc.body, false, { dx: 0, dy: 0, frame: false });
-  if (doc.querySelector(PASSWORD)) hasPassword = true;
+  if (Array.from(doc.querySelectorAll(PASSWORD)).some(livePassword)) hasPassword = true;
   return { els, nodes, hasPassword, url: doc.location?.href ?? '', title: collapse(doc.title) };
 }
 
