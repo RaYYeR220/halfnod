@@ -1,5 +1,19 @@
 import type { LlmStatus, Op } from '@halfnod/engine';
-import { METHODS, REGIMES, deckMethod, type CallStat, type Method, type Regime, type SplitEvaluation, type StepCost } from './harness';
+import {
+  METHODS,
+  REGIMES,
+  SOURCES,
+  deckMethod,
+  gatedMethod,
+  regimeOf,
+  tauKey,
+  type CallStat,
+  type Method,
+  type Regime,
+  type Source,
+  type SplitEvaluation,
+  type StepCost,
+} from './harness';
 
 export const INTERVALS_S = [0.52, 1.0, 1.5] as const;
 const OPS: readonly Op[] = ['CLICK', 'TYPE', 'SELECT'];
@@ -59,6 +73,33 @@ export interface DeckHits {
   selectValueCardHits: number;
 }
 
+/** Gated deck: how often it was shown and what it resolved (reachable steps). */
+export interface GateHits {
+  steps: number;
+  /** Share of reachable steps (not completed by a macro) where at least one card cleared tau. */
+  shown: number | null;
+  /** Mean cards shown when the deck is shown. */
+  meanCards: number | null;
+  /** Share of steps with a shown deck that a card or macro resolved. */
+  hitWhenShown: number | null;
+  via: Record<string, number>;
+}
+
+/** Mean steps per task by where they go; the parts add up to the task total. */
+export interface Breakdown {
+  goal: number | null;
+  click: number | null;
+  /** TYPE steps: reaching the field plus typing. */
+  type: number | null;
+  /** Of TYPE steps, the text entry itself (chips, keyboard). */
+  typeEntry: number | null;
+  select: number | null;
+  /** Of SELECT steps, choosing the option. */
+  selectEntry: number | null;
+  /** Charges for unreachable steps (identical for every method), included in the op columns. */
+  unreachable: number | null;
+}
+
 export interface MethodSummary {
   perOp: Record<Op, { all: Stat; reachable: Stat }>;
   perStep: { all: Stat; reachable: Stat };
@@ -68,7 +109,9 @@ export interface MethodSummary {
   secondsPerTask: Record<string, Stat>;
   noisySecondsPerTask1s: Stat;
   vsRowcol: { all: Ratio; reachable: Ratio };
+  breakdown: Breakdown;
   deck?: DeckHits;
+  gate?: GateHits;
 }
 
 export interface CallSummary {
@@ -116,8 +159,30 @@ export interface SplitSummary {
     meanJaccard: number | null;
     zeroJaccardTasks: number;
   };
-  llm: Record<Regime | 'goals', CallSummary>;
-  usd: { total: number | null; byRegime: Record<Regime | 'goals', number | null> };
+  saygoal: {
+    tasks: number;
+    vocabSize: number;
+    /** Steps to type the short goal on the predictive keyboard (incl. enter), per task. */
+    typedSteps: Stat;
+    typedPresses: Stat;
+    /** The same text on the keyboard without completions. */
+    typedPlainSteps: Stat;
+    voiceSteps: Stat;
+    chars: Stat;
+    words: Stat;
+    /** The full task text, for comparison. */
+    taskChars: Stat;
+    taskWords: Stat;
+  };
+  gate: {
+    tau: number;
+    tuned: boolean;
+    taus: number[];
+    /** Mean steps per task of the gated deck at each tau (all steps, goal entry included). */
+    sweep: Record<Regime, Record<string, Stat>>;
+  };
+  llm: Record<Source | 'goals', CallSummary>;
+  usd: { total: number | null; bySource: Record<Source | 'goals', number | null> };
 }
 
 export function summarize(ev: SplitEvaluation): SplitSummary {
@@ -145,6 +210,21 @@ export function summarize(ev: SplitEvaluation): SplitSummary {
     }
     const tAll = ev.tasks.map((t) => t.all[m]);
     const tReach = ev.tasks.map((t) => t.reachable[m]);
+    const regime = regimeOf(m);
+    const byTask = (f: (s: (typeof ev.steps)[number]) => number) => {
+      const per = new Map<string, number>(ev.tasks.map((t) => [t.taskId, 0]));
+      for (const s of ev.steps) per.set(s.taskId, (per.get(s.taskId) ?? 0) + f(s));
+      return r4(mean([...per.values()]));
+    };
+    const breakdown: Breakdown = {
+      goal: r4(mean(ev.tasks.map((t) => (regime ? t.goal[regime].steps : 0)))),
+      click: byTask((s) => (s.op === 'CLICK' ? s.costs[m].steps : 0)),
+      type: byTask((s) => (s.op === 'TYPE' ? s.costs[m].steps : 0)),
+      typeEntry: byTask((s) => (s.op === 'TYPE' ? s.costs[m].entry : 0)),
+      select: byTask((s) => (s.op === 'SELECT' ? s.costs[m].steps : 0)),
+      selectEntry: byTask((s) => (s.op === 'SELECT' ? s.costs[m].entry : 0)),
+      unreachable: byTask((s) => (s.unreachable !== null ? s.costs[m].steps : 0)),
+    };
     const secondsPerTask: Record<string, Stat> = {};
     for (const iv of INTERVALS_S) secondsPerTask[iv.toFixed(2)] = stat(tAll.map((c) => c.steps * iv));
     const summary: MethodSummary = {
@@ -168,6 +248,7 @@ export function summarize(ev: SplitEvaluation): SplitSummary {
           tReach.map((c: StepCost) => c.steps),
         ),
       },
+      breakdown,
     };
     methods[m] = summary;
   }
@@ -195,16 +276,52 @@ export function summarize(ev: SplitEvaluation): SplitSummary {
     };
   }
 
+  for (const r of REGIMES) {
+    const reachableSteps = ev.steps.filter((s) => s.unreachable === null);
+    const via: Record<string, number> = {};
+    for (const s of reachableSteps) {
+      const v = s.gated[r]?.via ?? 'none';
+      via[v] = (via[v] ?? 0) + 1;
+    }
+    const live = reachableSteps.filter((s) => s.gated[r] && s.gated[r]!.via !== 'covered');
+    const shown = live.filter((s) => s.gated[r]!.via !== 'tree');
+    const cards = shown.map((s) => s.gated[r]!.cards ?? 0);
+    methods[gatedMethod(r)].gate = {
+      steps: live.length,
+      shown: live.length ? r4(shown.length / live.length) : null,
+      meanCards: r4(mean(cards)),
+      hitWhenShown: shown.length ? r4(shown.filter((s) => s.gated[r]!.pos !== null).length / shown.length) : null,
+      via,
+    };
+  }
+
+  const says = ev.tasks.map((t) => t.say);
+  const saygoal: SplitSummary['saygoal'] = {
+    tasks: says.length,
+    vocabSize: ev.vocabSize,
+    typedSteps: stat(says.map((g) => g.typed.steps)),
+    typedPresses: stat(says.map((g) => g.typed.presses)),
+    typedPlainSteps: stat(says.map((g) => g.typedPlain.steps)),
+    voiceSteps: stat(says.map((g) => g.voice.steps)),
+    chars: stat(says.map((g) => g.text.length)),
+    words: stat(says.map((g) => g.words)),
+    taskChars: stat(ev.tasks.map((t) => t.task.length)),
+    taskWords: stat(ev.tasks.map((t) => t.task.split(/\s+/).filter(Boolean).length)),
+  };
+  const sweep = Object.fromEntries(
+    REGIMES.map((r) => [r, Object.fromEntries(ev.gate.taus.map((tau) => [tauKey(tau), stat(ev.tasks.map((t) => t.gatedSweep[r][tauKey(tau)].steps))]))]),
+  ) as SplitSummary['gate']['sweep'];
+
   const picks = ev.tasks.map((t) => t.pick);
   const ok = picks.filter((p) => p.position > 0);
   const positions: Record<string, number> = {};
   for (const p of ok) positions[String(p.position)] = (positions[String(p.position)] ?? 0) + 1;
 
   const llm = {} as SplitSummary['llm'];
-  const byRegime = {} as SplitSummary['usd']['byRegime'];
-  for (const k of ['goals', ...REGIMES] as const) {
+  const bySource = {} as SplitSummary['usd']['bySource'];
+  for (const k of ['goals', ...SOURCES] as const) {
     llm[k] = callSummary(ev.calls[k]);
-    byRegime[k] = llm[k].usd;
+    bySource[k] = llm[k].usd;
   }
 
   return {
@@ -226,7 +343,9 @@ export function summarize(ev: SplitEvaluation): SplitSummary {
       meanJaccard: r4(mean(ok.map((p) => p.jaccard))),
       zeroJaccardTasks: ok.filter((p) => p.jaccard === 0).length,
     },
+    saygoal,
+    gate: { tau: ev.gate.tau, tuned: ev.gate.tuned, taus: ev.gate.taus, sweep },
     llm,
-    usd: { total: r4(Object.values(byRegime).reduce<number>((a, b) => a + (b ?? 0), 0)), byRegime },
+    usd: { total: r4(Object.values(bySource).reduce<number>((a, b) => a + (b ?? 0), 0)), bySource },
   };
 }

@@ -16,13 +16,16 @@ import {
 import { INTERVALS_S, r4, summarize } from './aggregate';
 import { BENCH_DIR, DATA_DIR, arg, loadSteps } from './data';
 import { METHODS, REGIMES, evaluateSplit, type Prediction, type SplitEvaluation } from './harness';
-import { DECK_K, MACRO_MAX_ACTIONS, MAX_LLM_CHIPS, NOISE_LOW, type BenchStep, type Card } from './methods';
+import { DECK_K, GATE_TAUS, MACRO_MAX_ACTIONS, MAX_LLM_CHIPS, NOISE_LOW, type BenchStep, type Card } from './methods';
+import { COMPLETION_K, STOPWORDS, VOICE_GOAL, buildVocab } from './saygoal';
 import { workerTrees } from './trees';
 import { Budget, BudgetExceeded, CACHE_DIR, VeniceError, apiKeyFromEnv, modelInfo, requestBody, veniceBalance, veniceTransport } from './venice';
 
-// Benchmark run over one split:
-// pnpm -F bench run run --split test_task [--model openai-gpt-6-luna] [--max-usd 2.50] [--concurrency 6] [--tasks N --out file]
-// The cap covers every paid call made by this script across runs (ledger in bench/.llm-cache).
+// Benchmark run over one split (second iteration; the first one's results stay in bench/results/*.json):
+// pnpm -F bench run run --split test_task [--model openai-gpt-6-luna] [--max-usd 1.50] [--concurrency 6] [--tasks N --out file]
+// pnpm -F bench run run --split test_website [--tau x]
+// test_task tunes the gated deck's tau; other splits take it from results/v2/test_task.json (or --tau).
+// The cap covers every paid call made by this script in one iteration (--iteration, ledger in bench/.llm-cache).
 
 const MAX_TOKENS = 800;
 const TIMEOUT_MS = 30_000;
@@ -38,22 +41,74 @@ if (!split) {
   process.exit(2);
 }
 const model = arg('model', 'openai-gpt-6-luna')!;
-const maxUsd = Number(arg('max-usd', '2.50'));
+const iteration = arg('iteration', 'v2')!;
+const maxUsd = Number(arg('max-usd', '1.50'));
 const concurrency = Number(arg('concurrency', '6'));
 const taskLimit = arg('tasks') ? Number(arg('tasks')) : null;
 const threads = Number(arg('threads', '6'));
-const outPath = resolve(arg('out', resolve(BENCH_DIR, 'results', `${split}.json`))!);
+const resultsDir = resolve(BENCH_DIR, 'results', 'v2');
+const outPath = resolve(arg('out', resolve(resultsDir, `${split}.json`))!);
 const playgroundDir = resolve(arg('playground', resolve(BENCH_DIR, '..', 'apps', 'web', 'public', 'playground'))!);
 modelInfo(model);
 
 const ledgerPath = resolve(CACHE_DIR, 'ledger.json');
 interface Ledger {
   spentUsd: number;
-  runs: { at: string; split: string; model: string; usd: number; balanceBeforeUsd?: number | null; balanceAfterUsd?: number | null; note?: string }[];
+  runs: {
+    at: string;
+    split: string;
+    model: string;
+    usd: number;
+    balanceBeforeUsd?: number | null;
+    balanceAfterUsd?: number | null;
+    note?: string;
+    /** Benchmark iteration; runs without one belong to v1. */
+    iteration?: string;
+  }[];
 }
 const ledger: Ledger = existsSync(ledgerPath) ? JSON.parse(readFileSync(ledgerPath, 'utf8')) : { spentUsd: 0, runs: [] };
-const remaining = maxUsd - ledger.spentUsd;
-console.log(`cap ${maxUsd} USD, spent by earlier runs ${ledger.spentUsd.toFixed(4)}, remaining ${remaining.toFixed(4)}`);
+const inIteration = (r: Ledger['runs'][number]) => (r.iteration ?? 'v1') === iteration;
+const spentBefore = ledger.runs.filter(inIteration).reduce((a, r) => a + r.usd, 0);
+const remaining = maxUsd - spentBefore;
+console.log(
+  `iteration ${iteration}: cap ${maxUsd} USD, spent by its earlier runs ${spentBefore.toFixed(4)}, remaining ${remaining.toFixed(4)} ` +
+    `(all iterations ${ledger.spentUsd.toFixed(4)})`,
+);
+
+// Typing vocabulary for short goals: words of every train task text, most frequent first.
+const vocabPath = resolve(DATA_DIR, 'train_task_texts.json');
+if (!existsSync(vocabPath)) {
+  console.error(`missing ${vocabPath}; run: python -I bench/py/train_vocab.py`);
+  process.exit(2);
+}
+const vocabFile = JSON.parse(readFileSync(vocabPath, 'utf8')) as {
+  dataset: string;
+  revision: string;
+  split: string;
+  tasks: number;
+  excluded: Record<string, number>;
+  texts: string[];
+};
+if (vocabFile.split !== 'train') throw new Error(`${vocabPath} is not from the train split`);
+const vocab = buildVocab(vocabFile.texts);
+
+// Gated deck tau: tuned on test_task, then frozen for every other split.
+const tauArg = arg('tau');
+let tau: number | undefined = tauArg === undefined ? undefined : Number(tauArg);
+let tauSource = tauArg === undefined ? 'tuned on this split (full goal)' : '--tau';
+if (tau === undefined && split !== 'test_task') {
+  const tuned = resolve(resultsDir, 'test_task.json');
+  if (!existsSync(tuned)) {
+    console.error(`no tau: run test_task first (it writes ${tuned}) or pass --tau`);
+    process.exit(2);
+  }
+  const t = JSON.parse(readFileSync(tuned, 'utf8')) as { gate?: { tau: number; tuned: boolean } };
+  if (!t.gate?.tuned) throw new Error(`${tuned} has no tuned tau`);
+  tau = t.gate.tau;
+  tauSource = 'frozen from results/v2/test_task.json';
+}
+if (tau !== undefined && !Number.isFinite(tau)) throw new Error('bad --tau');
+console.log(`vocabulary ${vocab.length} words from ${vocabFile.tasks} train tasks; tau ${tau ?? 'tuned here'} (${tauSource})`);
 
 const apiKey = apiKeyFromEnv();
 const balanceBefore = await veniceBalance(apiKey);
@@ -175,6 +230,7 @@ async function record(): Promise<void> {
     usd: r4(spentNow) ?? 0,
     balanceBeforeUsd: balanceBefore,
     balanceAfterUsd: balanceAfter,
+    iteration,
   });
   mkdirSync(CACHE_DIR, { recursive: true });
   writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2));
@@ -190,6 +246,8 @@ try {
     playground,
     concurrency,
     trees: workerTrees(threads, resolve(BENCH_DIR, '.cache', 'trees', `${split}.jsonl`)),
+    vocab,
+    tau,
     onPlan: ({ goals, ranks, pickgoalProxy }) => {
       const g = costEstimate(goals, EXPECTED_GOAL_OUT);
       const r = costEstimate(ranks, EXPECTED_RANK_OUT);
@@ -236,14 +294,32 @@ try {
 
 const createdAt = new Date().toISOString();
 const summary = summarize(ev);
-const stepCols = ['taskId', 'step', 'op', 'unreachable', 'nCands', ...METHODS, ...REGIMES.map((r) => `deck_${r}`)];
+const stepCols = ['taskId', 'step', 'op', 'unreachable', 'nCands', ...METHODS, ...REGIMES.map((r) => `deck_${r}`), ...REGIMES.map((r) => `gated_${r}`)];
 const result = {
   split,
+  iteration,
   model,
   createdAt,
   code: commit,
   taskLimit,
   config: {
+    gateTaus: GATE_TAUS,
+    tau: ev.gate.tau,
+    tauSource,
+    shortGoal: {
+      rule: 'task text lowercased, diacritics dropped; tokens with a digit keep inner punctuation, other tokens split at non-letters; NLTK English stopwords removed; word order kept',
+      stopwords: STOPWORDS.size,
+      completionK: COMPLETION_K,
+      voiceGoal: VOICE_GOAL,
+      vocab: {
+        source: `${vocabFile.dataset} ${vocabFile.split} confirmed_task`,
+        revision: vocabFile.revision,
+        tasks: vocabFile.tasks,
+        excluded: vocabFile.excluded,
+        words: vocab.length,
+        order: 'all tokens of the train task texts, most frequent first',
+      },
+    },
     candidateSet: 'els passing inFilter with bbox w > 0 and h > 0, DOM order; scans use reading order',
     deckK: DECK_K,
     llmTopK: LLM_TOP_K,
@@ -265,10 +341,12 @@ const result = {
     freshCalls: fresh,
     cachedCalls: cached,
     rejectedCalls: rejected,
+    iteration,
+    iterationUsd: r4(spentBefore + spentNow),
     ledgerTotalUsd: r4(ledger.spentUsd),
     balanceBeforeUsd: balanceBefore,
     balanceAfterUsd: balanceAfter,
-    runs: ledger.runs.filter((r) => r.split === splitName),
+    runs: ledger.runs.filter((r) => r.split === splitName && inIteration(r)),
     seconds: Math.round((performance.now() - t0) / 1000),
   },
   tasks: ev.tasks.map((t) => ({
@@ -277,6 +355,7 @@ const result = {
     nSteps: t.nSteps,
     unreachableSteps: t.unreachableSteps,
     pick: { position: t.pick.position, jaccard: r4(t.pick.jaccard), goal: t.pick.goal, status: t.pick.status },
+    sayGoal: { text: t.say.text, typedSteps: t.say.typed.steps, typedPlainSteps: t.say.typedPlain.steps, voiceSteps: t.say.voice.steps },
     steps: Object.fromEntries(METHODS.map((m) => [m, r4(t.all[m].steps)])),
     reachableSteps: Object.fromEntries(METHODS.map((m) => [m, r4(t.reachable[m].steps)])),
   })),
@@ -290,6 +369,7 @@ const result = {
       s.nCands,
       ...METHODS.map((m) => r4(s.costs[m].steps)),
       ...REGIMES.map((r) => (s.deck[r] ? (s.deck[r]!.pos ?? s.deck[r]!.via) : null)),
+      ...REGIMES.map((r) => (s.gated[r] ? (s.gated[r]!.pos ?? s.gated[r]!.via) : null)),
     ]),
   },
 };
@@ -297,15 +377,25 @@ mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, `${JSON.stringify(result, null, 1)}\n`);
 console.log(`wrote ${outPath}`);
 
-// Playground: per-task table and predictions in each task.json.
+// Playground: per-task table, and the short-goal fields in each task.json (the first iteration's fields are left as they are).
 if (playground.size > 0) {
-  const cols = ['taskId', 'website', 'task', 'nSteps', 'unreachableSteps', 'pickPosition', ...METHODS];
+  const cols = ['taskId', 'website', 'task', 'nSteps', 'unreachableSteps', 'pickPosition', 'sayGoal', 'sayGoalTypedSteps', ...METHODS];
   const rows = playgroundIds
     .map((id) => ev.tasks.find((t) => t.taskId === id))
     .filter((t) => t !== undefined)
-    .map((t) => [t.taskId, t.website, t.task, t.nSteps, t.unreachableSteps, t.pick.position, ...METHODS.map((m) => r4(t.all[m].steps))]);
+    .map((t) => [
+      t.taskId,
+      t.website,
+      t.task,
+      t.nSteps,
+      t.unreachableSteps,
+      t.pick.position,
+      t.say.text,
+      t.say.typed.steps,
+      ...METHODS.map((m) => r4(t.all[m].steps)),
+    ]);
   const pgPath = resolve(dirname(outPath), 'playground_tasks.json');
-  writeFileSync(pgPath, `${JSON.stringify({ split, model, createdAt, code: commit, columns: cols, rows }, null, 1)}\n`);
+  writeFileSync(pgPath, `${JSON.stringify({ split, iteration, model, createdAt, code: commit, columns: cols, rows }, null, 1)}\n`);
   console.log(`wrote ${pgPath}`);
 
   for (const id of playground) {
@@ -314,25 +404,16 @@ if (playground.size > 0) {
     const task = JSON.parse(readFileSync(file, 'utf8')) as { steps: { step: number; els: El[] }[]; [k: string]: unknown };
     const preds = ev.predictions.get(id) ?? [];
     const t = ev.tasks.find((x) => x.taskId === id)!;
-    const forRegime = (regime: 'fullgoal' | 'pickgoal') =>
-      task.steps.map((s) => {
-        const p = preds.find((x) => x.step === s.step && x.regime === regime);
-        return p ? exportPrediction(p, s.els) : { step: s.step, regime, goal: null, status: 'error', deck: [], probs: {}, values: {}, model, createdAt };
-      });
-    task.predictions = forRegime('fullgoal');
-    task.predictionsPickgoal = forRegime('pickgoal');
-    task.goalSuggestions = {
-      suggestions: t.pick.suggestions,
-      picked: t.pick.position,
-      goal: t.pick.goal,
-      jaccard: r4(t.pick.jaccard),
-      status: t.pick.status,
-      model,
-      createdAt,
-    };
+    task.sayGoal = { text: t.say.text, typedSteps: t.say.typed.steps, voiceSteps: t.say.voice.steps };
+    task.predictionsSaygoal = task.steps.map((s) => {
+      const p = preds.find((x) => x.step === s.step && x.regime === 'saygoal_typed');
+      return p
+        ? exportPrediction(p, s.els)
+        : { step: s.step, regime: 'saygoal_typed', goal: null, status: 'error', deck: [], probs: {}, values: {}, model, createdAt };
+    });
     writeFileSync(file, `${JSON.stringify(task, null, 1)}\n`);
   }
-  console.log(`wrote predictions into ${playground.size} task.json files under ${playgroundDir}`);
+  console.log(`wrote sayGoal and predictionsSaygoal into ${playground.size} task.json files under ${playgroundDir}`);
 }
 
 function exportPrediction(p: Prediction, els: El[]) {
@@ -369,7 +450,8 @@ function exportPrediction(p: Prediction, els: El[]) {
 }
 
 console.log(
-  `\nfresh spend ${spentNow.toFixed(4)} USD (${fresh} new calls, ${cached} cached); ledger ${ledger.spentUsd.toFixed(4)} / ${maxUsd}; ` +
+  `\nfresh spend ${spentNow.toFixed(4)} USD (${fresh} new calls, ${cached} cached); iteration ${iteration} ` +
+    `${(spentBefore + spentNow).toFixed(4)} / ${maxUsd}; tau ${ev.gate.tau} (${tauSource}); ` +
     `balance ${balanceBefore} -> ${balanceAfter}`,
 );
 const pad = (s: unknown, w: number) => String(s ?? '-').padEnd(w);

@@ -81,6 +81,8 @@ export function readingIndices(cands: El[]): number[] {
  */
 export interface Part extends Cost {
   retry: 'whole' | 'keys';
+  /** Typing a value or choosing an option after the element is reached (for the time breakdown). */
+  entry?: true;
 }
 
 export const NOISE_LOW: Noise = Object.freeze({ e: 0.05, undo: 2 });
@@ -99,6 +101,11 @@ export function noisyPart(p: Part, n: Noise): number {
   const ok = (1 - n.e) ** 2;
   const units = p.presses / 2;
   return p.steps / ok + (units * n.undo * (1 - ok)) / ok;
+}
+
+/** The same parts marked as text entry or option choice. */
+export function asEntry(parts: Part[]): Part[] {
+  return parts.map((p) => ({ ...p, entry: true }));
 }
 
 export function total(parts: Part[]): Cost {
@@ -265,8 +272,8 @@ export function pageVocab(cands: El[]): string[] {
 
 /** Text entry or option choice after the field is reached, for methods without predictions. */
 export function baselineEntry(op: Op, value: string, el: El | undefined): Part[] {
-  if (op === 'TYPE') return [keys(keyboardCost(value))];
-  if (op === 'SELECT') return [whole(selectOptionCost(el?.text ?? '', value))];
+  if (op === 'TYPE') return asEntry([keys(keyboardCost(value))]);
+  if (op === 'SELECT') return asEntry([whole(selectOptionCost(el?.text ?? '', value))]);
   return [];
 }
 
@@ -304,8 +311,8 @@ export function unreachableParts(step: Pick<Step, 'op' | 'value' | 'target' | 'e
     const lastRow = rows[rows.length - 1];
     parts.push(whole(rowColCost(cands, lastRow[lastRow.length - 1].id)));
   }
-  if (step.op === 'TYPE') parts.push(keys(keyboardCost(step.value)));
-  if (step.op === 'SELECT') parts.push(whole(selectOptionCost(raw?.text ?? '', step.value)));
+  if (step.op === 'TYPE') parts.push(...asEntry([keys(keyboardCost(step.value))]));
+  if (step.op === 'SELECT') parts.push(...asEntry([whole(selectOptionCost(raw?.text ?? '', step.value))]));
   return parts;
 }
 
@@ -483,9 +490,9 @@ export function halfnodEntry(ctx: EntryContext): Part[] {
   if (ctx.op === 'CLICK') return [];
   const fallback = ctx.op === 'TYPE' ? keyboardWithCompletionCost(ctx.value, ctx.vocab) : selectOptionCost(ctx.el.text, ctx.value);
   const c = chipsCost(ctx.chips, ctx.value, fallback);
-  if (c.presses === 1) return [whole(c)];
+  if (c.presses === 1) return asEntry([whole(c)]);
   // A miss: the "more" chip is one selection, then the fallback entry.
-  return [whole({ steps: c.steps - fallback.steps, presses: 1 }), ctx.op === 'TYPE' ? keys(fallback) : whole(fallback)];
+  return asEntry([whole({ steps: c.steps - fallback.steps, presses: 1 }), ctx.op === 'TYPE' ? keys(fallback) : whole(fallback)]);
 }
 
 export interface HalfnodInput {
@@ -518,9 +525,12 @@ export interface DeckOutcome {
   parts: Part[];
   /** 1-based deck position that resolved the step, or null for the fallback tree. */
   deckPos: number | null;
-  via: 'macro' | 'value-card' | 'card' | 'fallback';
+  /** 'tree': no deck was shown (gated UI), the step went straight to the scan tree. */
+  via: 'macro' | 'value-card' | 'card' | 'fallback' | 'tree';
   /** Later steps of the task a matching macro completes (0 when none). */
   covers: number;
+  /** Cards shown (gated UI only). */
+  shown?: number;
 }
 
 /**
@@ -561,4 +571,40 @@ export async function halfnodDeckOutcome(
   const deckIds = deck.map((_, p) => `card-${p}`);
   const parts = cheapest([...reach.entries()].map(([t, c]) => [whole(deckCost(deckIds, '', c)), ...entryFor(inp, t)]));
   return { parts, deckPos: null, via: 'fallback', covers: 0 };
+}
+
+// ---------------------------------------------------------------------------
+// Gated deck
+
+/** Taus tried for the gated deck; the one used is chosen on test_task full goal and then frozen. */
+export const GATE_TAUS: readonly number[] = [0.2, 0.3, 0.4, 0.5, 0.6];
+
+/** A card that types or chooses an exact value (an element card with a value, or a macro whose first action has one). */
+export function isValueCard(c: Card): boolean {
+  return c.value !== undefined;
+}
+
+/**
+ * The cards a gated deck shows, in deck order: value cards always (they behave as in the
+ * plain deck), any other card only when the blended probability of its element is at least tau.
+ */
+export function gateDeck(deck: Card[], probs: number[], tau: number): Card[] {
+  return deck.filter((c) => isValueCard(c) || (probs[c.idx] ?? 0) >= tau);
+}
+
+/**
+ * Gated deck UI: the deck with only the cards that clear tau; when none does, no deck is
+ * shown and the step goes straight to the optimal tree (no "Something else" to pass).
+ */
+export async function halfnodGatedOutcome(
+  inp: HalfnodInput,
+  deck: Card[],
+  tau: number,
+  gold: GoldStep[],
+  at: number,
+  trees: TreeService,
+): Promise<DeckOutcome> {
+  const shown = gateDeck(deck, inp.probs, tau);
+  if (shown.length === 0) return { parts: await halfnodTreeParts(inp, trees), deckPos: null, via: 'tree', covers: 0, shown: 0 };
+  return { ...(await halfnodDeckOutcome(inp, shown, gold, at, trees)), shown: shown.length };
 }

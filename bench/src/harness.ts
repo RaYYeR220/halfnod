@@ -15,13 +15,16 @@ import {
 } from '@halfnod/engine';
 import { inlineTrees, type TreeService } from './trees';
 import { goalPrompt, parseGoals, pickGoal, type GoalPick } from './goals';
+import { sayGoal, typedGoalParts, voiceGoalParts, type SayGoal } from './saygoal';
 import {
   DECK_K,
+  GATE_TAUS,
   NOISE_LOW,
   buildDeck,
   candidates,
   goalVocab,
   halfnodDeckOutcome,
+  halfnodGatedOutcome,
   halfnodTreeParts,
   linearParts,
   mindactProbs,
@@ -37,6 +40,7 @@ import {
   whole,
   type BenchStep,
   type Card,
+  type DeckOutcome,
   type GoldStep,
   type HalfnodInput,
   type Part,
@@ -44,10 +48,27 @@ import {
   type Unreachable,
 } from './methods';
 
-export type Regime = 'nogoal' | 'pickgoal' | 'fullgoal';
-export const REGIMES: readonly Regime[] = ['nogoal', 'pickgoal', 'fullgoal'];
+/**
+ * How the user's goal reaches the ranker. nogoal: none. pickgoal: one of six model
+ * suggestions, chosen once. saygoal_typed / saygoal_voice: a short goal (the task without
+ * stopwords) typed once on a predictive scanning keyboard / dictated once. fullgoal: the
+ * task text for free (upper bound).
+ */
+export type Regime = 'nogoal' | 'pickgoal' | 'saygoal_typed' | 'saygoal_voice' | 'fullgoal';
+export const REGIMES: readonly Regime[] = ['nogoal', 'pickgoal', 'saygoal_typed', 'saygoal_voice', 'fullgoal'];
+/** The regimes of the first benchmark iteration. */
+export const V1_REGIMES: readonly Regime[] = ['nogoal', 'pickgoal', 'fullgoal'];
 
-export const METHODS = [
+/** Goal given to the ranker; both saygoal regimes give it the same short goal, so they share one ranking. */
+export type Source = 'nogoal' | 'pickgoal' | 'saygoal' | 'fullgoal';
+export const SOURCES: readonly Source[] = ['nogoal', 'pickgoal', 'saygoal', 'fullgoal'];
+export const sourceOf = (r: Regime): Source => (r === 'saygoal_typed' || r === 'saygoal_voice' ? 'saygoal' : r);
+
+export type Ui = 'tree' | 'deck' | 'gated';
+export const UIS: readonly Ui[] = ['tree', 'deck', 'gated'];
+
+/** The methods of the first benchmark iteration; their numbers must not move. */
+export const V1_METHODS = [
   'linear',
   'rowcol',
   'tree_prior',
@@ -59,23 +80,47 @@ export const METHODS = [
   'halfnod_deck_pickgoal',
   'halfnod_deck_fullgoal',
 ] as const;
+
+export const METHODS = [
+  ...V1_METHODS,
+  'halfnod_tree_saygoal_typed',
+  'halfnod_tree_saygoal_voice',
+  'halfnod_deck_saygoal_typed',
+  'halfnod_deck_saygoal_voice',
+  'halfnod_gated_nogoal',
+  'halfnod_gated_pickgoal',
+  'halfnod_gated_saygoal_typed',
+  'halfnod_gated_saygoal_voice',
+  'halfnod_gated_fullgoal',
+] as const;
 export type Method = (typeof METHODS)[number];
 
-export const treeMethod = (r: Regime): Method => `halfnod_tree_${r}`;
-export const deckMethod = (r: Regime): Method => `halfnod_deck_${r}`;
+export const halfnodMethod = (ui: Ui, r: Regime): Method => `halfnod_${ui}_${r}`;
+export const treeMethod = (r: Regime): Method => halfnodMethod('tree', r);
+export const deckMethod = (r: Regime): Method => halfnodMethod('deck', r);
+export const gatedMethod = (r: Regime): Method => halfnodMethod('gated', r);
+export const regimeOf = (m: Method): Regime | null => {
+  for (const r of REGIMES) if (m.endsWith(`_${r}`) && m.startsWith('halfnod_')) return r;
+  return null;
+};
 
-/** Steps, presses and expected steps under the two noise levels. */
+/** Steps, presses and expected steps under the two noise levels; entry is the part spent typing values or choosing options. */
 export interface StepCost {
   steps: number;
   presses: number;
   noisy: number;
   noisyLow: number;
+  entry: number;
 }
 
 export interface DeckInfo {
   pos: number | null;
-  via: 'macro' | 'value-card' | 'card' | 'fallback' | 'covered';
+  via: DeckOutcome['via'] | 'covered';
+  /** Cards shown (gated deck only). */
+  cards?: number;
 }
+
+export const tauKey = (tau: number): string => tau.toFixed(2);
 
 export interface StepRecord {
   taskId: string;
@@ -85,6 +130,10 @@ export interface StepRecord {
   nCands: number;
   costs: Record<Method, StepCost>;
   deck: Partial<Record<Regime, DeckInfo>>;
+  /** Gated deck at the tau in use. */
+  gated: Partial<Record<Regime, DeckInfo>>;
+  /** Gated deck at every tau tried, per goal source. */
+  gatedSweep: Partial<Record<Source, Record<string, { cost: StepCost; info: DeckInfo | null }>>>;
 }
 
 export interface PickInfo {
@@ -103,10 +152,15 @@ export interface TaskRecord {
   nSteps: number;
   unreachableSteps: number;
   pick: PickInfo;
-  /** Per method, the task total over all steps (incl. unreachable charges and, for pickgoal, the pick). */
+  say: SayGoal;
+  /** Goal entry paid once per task, per regime. */
+  goal: Record<Regime, StepCost>;
+  /** Per method, the task total over all steps (incl. unreachable charges and the goal entry). */
   all: Record<Method, StepCost>;
-  /** The same over reachable steps only (pick included). */
+  /** The same over reachable steps only (goal entry included). */
   reachable: Record<Method, StepCost>;
+  /** Gated deck totals (all steps, goal entry included) at every tau tried. */
+  gatedSweep: Record<Regime, Record<string, StepCost>>;
 }
 
 export interface CallStat {
@@ -127,12 +181,22 @@ export interface Prediction {
   values: Record<number, string[]>;
 }
 
+export interface GateChoice {
+  /** The tau the gated methods use. */
+  tau: number;
+  /** True when it was chosen on this split (lowest mean steps per task, full goal), false when given. */
+  tuned: boolean;
+  taus: number[];
+}
+
 export interface SplitEvaluation {
   steps: StepRecord[];
   tasks: TaskRecord[];
-  calls: Record<Regime | 'goals', CallStat[]>;
+  calls: Record<Source | 'goals', CallStat[]>;
   predictions: Map<string, Prediction[]>;
   mindactMissing: number;
+  gate: GateChoice;
+  vocabSize: number;
 }
 
 export interface HarnessOptions {
@@ -146,6 +210,10 @@ export interface HarnessOptions {
   deckK?: number;
   /** Sees every request before any call is made (estimates, caps); throw to abort. */
   onPlan?: (plan: { goals: LlmRequest[]; ranks: LlmRequest[]; pickgoalProxy: LlmRequest[] }) => void | Promise<void>;
+  /** Completion vocabulary for typing the short goal (most likely first); none gives the plain keyboard plus enter. */
+  vocab?: string[];
+  /** Tau for the gated deck; when absent it is tuned on this split's full-goal tasks. */
+  tau?: number;
   onProgress?: (what: string, done: number, of: number) => void;
   /** Tree solver; defaults to in-process. */
   trees?: TreeService;
@@ -161,11 +229,11 @@ interface Prepared {
   reach: Reach;
   order: number[];
   needsLlm: boolean;
-  base: Record<Regime, number[] | null>;
-  llm: Partial<Record<Regime, { probs: number[]; llm: LlmRanking }>>;
+  base: Record<Source, number[] | null>;
+  llm: Partial<Record<Source, { probs: number[]; llm: LlmRanking }>>;
 }
 
-const zeroCost = (): StepCost => ({ steps: 0, presses: 0, noisy: 0, noisyLow: 0 });
+const zeroCost = (): StepCost => ({ steps: 0, presses: 0, noisy: 0, noisyLow: 0, entry: 0 });
 
 export function costOf(parts: Part[]): StepCost {
   const t = total(parts);
@@ -174,11 +242,44 @@ export function costOf(parts: Part[]): StepCost {
     presses: t.presses,
     noisy: parts.reduce((a, p) => a + noisyPart(p, DEFAULT_NOISE), 0),
     noisyLow: parts.reduce((a, p) => a + noisyPart(p, NOISE_LOW), 0),
+    entry: parts.reduce((a, p) => a + (p.entry ? p.steps : 0), 0),
   };
 }
 
 function add(a: StepCost, b: StepCost): StepCost {
-  return { steps: a.steps + b.steps, presses: a.presses + b.presses, noisy: a.noisy + b.noisy, noisyLow: a.noisyLow + b.noisyLow };
+  return {
+    steps: a.steps + b.steps,
+    presses: a.presses + b.presses,
+    noisy: a.noisy + b.noisy,
+    noisyLow: a.noisyLow + b.noisyLow,
+    entry: a.entry + b.entry,
+  };
+}
+
+/** Goal entry per regime: the picked suggestion's position, the typed or dictated short goal, or nothing. */
+export function goalCosts(pick: Pick<PickInfo, 'cost'>, say: SayGoal): Record<Regime, StepCost> {
+  return {
+    nogoal: zeroCost(),
+    pickgoal: pick.cost,
+    saygoal_typed: costOf(typedGoalParts(say)),
+    saygoal_voice: costOf(voiceGoalParts(say)),
+    fullgoal: zeroCost(),
+  };
+}
+
+/** The tau with the lowest mean full-goal steps per task (ties: the smaller tau). */
+export function chooseTau(tasks: Pick<TaskRecord, 'gatedSweep'>[], taus: readonly number[]): number {
+  let best = taus[0];
+  let bestMean = Infinity;
+  for (const tau of taus) {
+    const xs = tasks.map((t) => t.gatedSweep.fullgoal[tauKey(tau)].steps);
+    const m = xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+    if (m < bestMean - 1e-9) {
+      best = tau;
+      bestMean = m;
+    }
+  }
+  return best;
 }
 
 async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>, stop?: () => string | null): Promise<void> {
@@ -204,9 +305,10 @@ export function groupTasks(steps: BenchStep[]): BenchStep[][] {
   return [...byTask.values()].map((list) => list.sort((a, b) => a.step - b.step));
 }
 
-function goalFor(r: Regime, step: BenchStep, pick: PickInfo | undefined): string | null {
-  if (r === 'fullgoal') return step.task;
-  if (r === 'pickgoal') return pick?.goal ?? null;
+function goalFor(s: Source, step: BenchStep, pick: PickInfo | undefined, say: SayGoal | undefined): string | null {
+  if (s === 'fullgoal') return step.task;
+  if (s === 'pickgoal') return pick?.goal ?? null;
+  if (s === 'saygoal') return say?.text || null;
   return null;
 }
 
@@ -226,6 +328,9 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
   const deckK = opts.deckK ?? DECK_K;
   const playground = opts.playground ?? new Set<string>();
   const tasks = groupTasks(all);
+  const vocab = opts.vocab ?? [];
+  const taus = opts.tau === undefined ? [...GATE_TAUS] : [...new Set([...GATE_TAUS, opts.tau])].sort((a, b) => a - b);
+  const says = new Map(tasks.map((list) => [list[0].taskId, sayGoal(list[0].task, vocab)]));
 
   const prepared: Prepared[][] = tasks.map((list) =>
     list.map((step) => {
@@ -237,10 +342,11 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
         reach,
         order: readingIndices(cands),
         needsLlm: cands.length > 0 && (reach.reason === null || playground.has(step.taskId)),
-        base: { nogoal: null, pickgoal: null, fullgoal: null },
+        base: { nogoal: null, pickgoal: null, saygoal: null, fullgoal: null },
         llm: {},
       };
       p.base.nogoal = baseFor(p, null);
+      p.base.saygoal = baseFor(p, goalFor('saygoal', step, undefined, says.get(step.taskId)));
       p.base.fullgoal = baseFor(p, step.task);
       return p;
     }),
@@ -253,11 +359,15 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
   const llmSteps = prepared.flat().filter((p) => p.needsLlm);
   await opts.onPlan?.({
     goals: goalReqs,
-    ranks: llmSteps.flatMap((p) => [rankReq(p, null, p.base.nogoal!), rankReq(p, p.step.task, p.base.fullgoal!)]),
+    ranks: llmSteps.flatMap((p) => [
+      rankReq(p, null, p.base.nogoal!),
+      rankReq(p, goalFor('saygoal', p.step, undefined, says.get(p.step.taskId)), p.base.saygoal!),
+      rankReq(p, p.step.task, p.base.fullgoal!),
+    ]),
     pickgoalProxy: llmSteps.map((p) => rankReq(p, p.step.task, p.base.fullgoal!)),
   });
 
-  const calls: SplitEvaluation['calls'] = { goals: [], nogoal: [], pickgoal: [], fullgoal: [] };
+  const calls: SplitEvaluation['calls'] = { goals: [], nogoal: [], pickgoal: [], saygoal: [], fullgoal: [] };
 
   // Goal suggestions on each task's first page.
   const picks = new Map<string, PickInfo>();
@@ -298,20 +408,20 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
 
   for (const list of prepared) {
     const pick = picks.get(list[0].step.taskId);
-    for (const p of list) p.base.pickgoal = baseFor(p, goalFor('pickgoal', p.step, pick));
+    for (const p of list) p.base.pickgoal = baseFor(p, goalFor('pickgoal', p.step, pick, undefined));
   }
 
-  // Rankings: one call per step that needs it and regime.
-  const jobs = llmSteps.flatMap((p) => REGIMES.map((r) => ({ p, r })));
+  // Rankings: one call per step that needs it and goal source.
+  const jobs = llmSteps.flatMap((p) => SOURCES.map((s) => ({ p, s })));
   done = 0;
   await pool(
     jobs,
     conc,
-    async ({ p, r }) => {
-      const goal = goalFor(r, p.step, picks.get(p.step.taskId));
-      const out = await llmRank(goal, { els: p.cands, prev: p.step.prev }, p.base[r]!, opts.transport, llmK);
-      p.llm[r] = { probs: out.probs, llm: out.llm };
-      calls[r].push({ status: out.llm.status, ms: out.ms, usd: out.usd, scored: p.reach.reason === null });
+    async ({ p, s }) => {
+      const goal = goalFor(s, p.step, picks.get(p.step.taskId), says.get(p.step.taskId));
+      const out = await llmRank(goal, { els: p.cands, prev: p.step.prev }, p.base[s]!, opts.transport, llmK);
+      p.llm[s] = { probs: out.probs, llm: out.llm };
+      calls[s].push({ status: out.llm.status, ms: out.ms, usd: out.usd, scored: p.reach.reason === null });
       opts.onProgress?.('ranks', ++done, jobs.length);
     },
     opts.stopReason,
@@ -327,8 +437,14 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
   const costTask = async (list: Prepared[], ti: number) => {
     const first = list[0].step;
     const pick = picks.get(first.taskId)!;
+    const say = says.get(first.taskId)!;
     const gold: GoldStep[] = list.map((p) => ({ op: p.step.op, value: p.step.value, cands: p.cands, reach: p.reach }));
-    const coveredUntil: Record<Regime, number> = { nogoal: -1, pickgoal: -1, fullgoal: -1 };
+    // Last step index completed by a macro taken earlier, per deck UI and goal source (and tau).
+    const coveredDeck: Record<Source, number> = { nogoal: -1, pickgoal: -1, saygoal: -1, fullgoal: -1 };
+    const coveredGated = Object.fromEntries(SOURCES.map((s) => [s, Object.fromEntries(taus.map((t) => [tauKey(t), -1]))])) as Record<
+      Source,
+      Record<string, number>
+    >;
     const records: StepRecord[] = [];
     const preds: Prediction[] = [];
 
@@ -337,16 +453,18 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
       const { step, cands, reach } = p;
       const costs = {} as Record<Method, StepCost>;
       const deckInfo: StepRecord['deck'] = {};
+      const gatedSweep: StepRecord['gatedSweep'] = {};
 
-      const decks: Partial<Record<Regime, Card[]>> = {};
-      for (const r of REGIMES) {
-        const ranked = p.llm[r];
-        if (ranked) decks[r] = buildDeck(cands, ranked.probs, ranked.llm, deckK);
+      const decks: Partial<Record<Source, Card[]>> = {};
+      for (const s of SOURCES) {
+        const ranked = p.llm[s];
+        if (ranked) decks[s] = buildDeck(cands, ranked.probs, ranked.llm, deckK);
       }
 
       if (reach.reason !== null) {
         const c = costOf(unreachableParts(step, cands));
         for (const m of METHODS) costs[m] = c;
+        for (const s of SOURCES) gatedSweep[s] = Object.fromEntries(taus.map((t) => [tauKey(t), { cost: c, info: null }]));
       } else {
         const t = reach.targets;
         costs.linear = costOf(linearParts(step, cands, t));
@@ -354,9 +472,9 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
         const entry = (ti: number) => baselineEntry(step.op, step.value, cands[ti]);
         const scores = opts.mindact[`${step.taskId}_${step.actionUid ?? ''}`];
         if (!scores) mindactMissing++;
-        const halfnod = REGIMES.map(async (r) => {
-          const goal = goalFor(r, step, pick);
-          const ranked = p.llm[r]!;
+        const halfnod = SOURCES.map(async (s) => {
+          const goal = goalFor(s, step, pick, say);
+          const ranked = p.llm[s]!;
           const inp: HalfnodInput = {
             op: step.op,
             value: step.value,
@@ -369,8 +487,11 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
             vocab: goal ? goalVocab(goal) : pageVocab(cands),
           };
           const treeUi = halfnodTreeParts(inp, trees);
-          const deckUi = at <= coveredUntil[r] ? null : halfnodDeckOutcome(inp, decks[r]!, gold, at, trees);
-          return { r, tree: await treeUi, deck: await deckUi };
+          const deckUi = at <= coveredDeck[s] ? null : halfnodDeckOutcome(inp, decks[s]!, gold, at, trees);
+          const gatedUi = taus.map((tau) =>
+            at <= coveredGated[s][tauKey(tau)] ? null : halfnodGatedOutcome(inp, decks[s]!, tau, gold, at, trees),
+          );
+          return { s, tree: await treeUi, deck: await deckUi, gated: await Promise.all(gatedUi) };
         });
         const [prior, mind, ...hn] = await Promise.all([
           treeParts(trees, p.base.nogoal!, p.order, t, entry),
@@ -380,31 +501,53 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
         costs.tree_prior = costOf(prior as Part[]);
         costs.tree_mindact = costOf(mind as Part[]);
         for (const h of hn as Awaited<(typeof halfnod)[number]>[]) {
-          costs[treeMethod(h.r)] = costOf(h.tree);
-          if (h.deck === null) {
-            costs[deckMethod(h.r)] = zeroCost();
-            deckInfo[h.r] = { pos: null, via: 'covered' };
-          } else {
-            costs[deckMethod(h.r)] = costOf(h.deck.parts);
-            deckInfo[h.r] = { pos: h.deck.deckPos, via: h.deck.via };
-            if (h.deck.covers > 0) coveredUntil[h.r] = at + h.deck.covers;
+          const regimes = REGIMES.filter((r) => sourceOf(r) === h.s);
+          const deckCost = h.deck === null ? zeroCost() : costOf(h.deck.parts);
+          const info: DeckInfo = h.deck === null ? { pos: null, via: 'covered' } : { pos: h.deck.deckPos, via: h.deck.via };
+          if (h.deck !== null && h.deck.covers > 0) coveredDeck[h.s] = at + h.deck.covers;
+          for (const r of regimes) {
+            costs[treeMethod(r)] = costOf(h.tree);
+            costs[deckMethod(r)] = deckCost;
+            deckInfo[r] = info;
           }
+          gatedSweep[h.s] = Object.fromEntries(
+            taus.map((tau, i) => {
+              const g = h.gated[i];
+              if (g === null) return [tauKey(tau), { cost: zeroCost(), info: { pos: null, via: 'covered' } }];
+              if (g.covers > 0) coveredGated[h.s][tauKey(tau)] = at + g.covers;
+              return [tauKey(tau), { cost: costOf(g.parts), info: { pos: g.deckPos, via: g.via, cards: g.shown ?? 0 } }];
+            }),
+          );
         }
       }
 
-      records.push({ taskId: step.taskId, step: step.step, op: step.op, unreachable: reach.reason, nCands: cands.length, costs, deck: deckInfo });
+      records.push({
+        taskId: step.taskId,
+        step: step.step,
+        op: step.op,
+        unreachable: reach.reason,
+        nCands: cands.length,
+        costs,
+        deck: deckInfo,
+        gated: {},
+        gatedSweep,
+      });
 
       if (playground.has(step.taskId)) {
-        for (const r of ['fullgoal', 'pickgoal'] as const) {
-          const ranked = p.llm[r];
+        for (const [s, r] of [
+          ['fullgoal', 'fullgoal'],
+          ['pickgoal', 'pickgoal'],
+          ['saygoal', 'saygoal_typed'],
+        ] as const) {
+          const ranked = p.llm[s];
           if (!ranked) continue;
           preds.push({
             step: step.step,
             regime: r,
-            goal: goalFor(r, step, pick),
+            goal: goalFor(s, step, pick, say),
             status: ranked.llm.status,
             cands,
-            deck: decks[r]!,
+            deck: decks[s]!,
             probs: ranked.probs,
             values: ranked.llm.values,
           });
@@ -413,18 +556,15 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
       opts.onProgress?.('costs', ++done, nSteps);
     }
 
-    const allTotals = {} as Record<Method, StepCost>;
-    const reachTotals = {} as Record<Method, StepCost>;
-    for (const m of METHODS) {
-      let a = m.endsWith('_pickgoal') ? pick.cost : zeroCost();
-      let b = a;
-      for (const rec of records) {
-        a = add(a, rec.costs[m]);
-        if (rec.unreachable === null) b = add(b, rec.costs[m]);
-      }
-      allTotals[m] = a;
-      reachTotals[m] = b;
-    }
+    const goal = goalCosts(pick, say);
+    const gatedTotals = Object.fromEntries(
+      REGIMES.map((r) => [
+        r,
+        Object.fromEntries(
+          taus.map((tau) => [tauKey(tau), records.reduce((a, rec) => add(a, rec.gatedSweep[sourceOf(r)]![tauKey(tau)].cost), goal[r])]),
+        ),
+      ]),
+    ) as TaskRecord['gatedSweep'];
     perTask[ti] = {
       steps: records,
       preds,
@@ -435,8 +575,11 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
         nSteps: list.length,
         unreachableSteps: records.filter((r) => r.unreachable !== null).length,
         pick,
-        all: allTotals,
-        reachable: reachTotals,
+        say,
+        goal,
+        all: {} as Record<Method, StepCost>,
+        reachable: {} as Record<Method, StepCost>,
+        gatedSweep: gatedTotals,
       },
     };
   };
@@ -447,11 +590,45 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
     ({ list, ti }) => costTask(list, ti),
   );
 
+  // The gated methods use the given tau, or the one with the lowest full-goal steps per task here.
+  const tau = opts.tau ?? chooseTau(
+    perTask.map((x) => x.task),
+    taus,
+  );
+  for (const x of perTask) {
+    for (const rec of x.steps) {
+      for (const r of REGIMES) {
+        const g = rec.gatedSweep[sourceOf(r)]![tauKey(tau)];
+        rec.costs[gatedMethod(r)] = g.cost;
+        if (g.info) rec.gated[r] = g.info;
+      }
+    }
+    for (const m of METHODS) {
+      const r = regimeOf(m);
+      let a = r ? x.task.goal[r] : zeroCost();
+      let b = a;
+      for (const rec of x.steps) {
+        a = add(a, rec.costs[m]);
+        if (rec.unreachable === null) b = add(b, rec.costs[m]);
+      }
+      x.task.all[m] = a;
+      x.task.reachable[m] = b;
+    }
+  }
+
   const stepRecords = perTask.flatMap((x) => x.steps);
   const taskRecords = perTask.map((x) => x.task);
   const predictions = new Map<string, Prediction[]>();
   for (const x of perTask) if (x.preds.length > 0) predictions.set(x.task.taskId, x.preds);
 
-  return { steps: stepRecords, tasks: taskRecords, calls, predictions, mindactMissing };
+  return {
+    steps: stepRecords,
+    tasks: taskRecords,
+    calls,
+    predictions,
+    mindactMissing,
+    gate: { tau, tuned: opts.tau === undefined, taus },
+    vocabSize: new Set(vocab).size,
+  };
 }
 
