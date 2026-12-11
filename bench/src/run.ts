@@ -49,7 +49,7 @@ modelInfo(model);
 const ledgerPath = resolve(CACHE_DIR, 'ledger.json');
 interface Ledger {
   spentUsd: number;
-  runs: { at: string; split: string; model: string; usd: number }[];
+  runs: { at: string; split: string; model: string; usd: number; balanceBeforeUsd?: number | null; balanceAfterUsd?: number | null; note?: string }[];
 }
 const ledger: Ledger = existsSync(ledgerPath) ? JSON.parse(readFileSync(ledgerPath, 'utf8')) : { spentUsd: 0, runs: [] };
 const remaining = maxUsd - ledger.spentUsd;
@@ -168,7 +168,14 @@ async function record(): Promise<void> {
   const drop = balanceBefore !== null && balanceAfter !== null ? balanceBefore - balanceAfter : 0;
   spentNow = Math.max(tracked, drop);
   ledger.spentUsd += spentNow;
-  ledger.runs.push({ at: new Date().toISOString(), split: splitName, model, usd: r4(spentNow) ?? 0 });
+  ledger.runs.push({
+    at: new Date().toISOString(),
+    split: splitName,
+    model,
+    usd: r4(spentNow) ?? 0,
+    balanceBeforeUsd: balanceBefore,
+    balanceAfterUsd: balanceAfter,
+  });
   mkdirSync(CACHE_DIR, { recursive: true });
   writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2));
 }
@@ -261,6 +268,7 @@ const result = {
     ledgerTotalUsd: r4(ledger.spentUsd),
     balanceBeforeUsd: balanceBefore,
     balanceAfterUsd: balanceAfter,
+    runs: ledger.runs.filter((r) => r.split === splitName),
     seconds: Math.round((performance.now() - t0) / 1000),
   },
   tasks: ev.tasks.map((t) => ({

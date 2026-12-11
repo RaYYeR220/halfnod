@@ -26,6 +26,7 @@ type SplitResult = SplitSummary & {
     ledgerTotalUsd: number;
     balanceBeforeUsd: number | null;
     balanceAfterUsd: number | null;
+    runs?: { at: string; usd: number; balanceBeforeUsd?: number | null; balanceAfterUsd?: number | null }[];
   };
 };
 
@@ -199,20 +200,36 @@ function llm(results: SplitResult[]): string {
 }
 
 function spend(results: SplitResult[]): string {
-  const rows = results.map((r) => [
-    r.split,
-    r.model,
-    usd(r.usd.total),
-    usd(r.spend.freshUsd),
-    `${r.spend.freshCalls} / ${r.spend.cachedCalls}`,
-    usd(r.spend.estimateUsd),
-    usd(r.spend.ledgerTotalUsd),
-    `$${r.spend.capUsd.toFixed(2)}`,
-    r.spend.balanceBeforeUsd === null ? '–' : `$${r.spend.balanceBeforeUsd.toFixed(4)}`,
-    r.spend.balanceAfterUsd === null ? '–' : `$${r.spend.balanceAfterUsd.toFixed(4)}`,
-  ]);
+  const money = (x: number | null | undefined) => (x === null || x === undefined ? '–' : `$${x.toFixed(4)}`);
+  const rows = results.map((r) => {
+    const paid = (r.spend.runs ?? []).filter((x) => x.usd > 0);
+    const withBalance = paid.filter((x) => typeof x.balanceBeforeUsd === 'number' && typeof x.balanceAfterUsd === 'number');
+    return [
+      r.split,
+      r.model,
+      usd(r.usd.total),
+      usd(paid.reduce((a, x) => a + x.usd, 0)),
+      String(paid.length),
+      money(withBalance[0]?.balanceBeforeUsd),
+      money(withBalance[withBalance.length - 1]?.balanceAfterUsd),
+      `${r.spend.freshCalls} / ${r.spend.cachedCalls}`,
+      usd(r.spend.ledgerTotalUsd),
+      `$${r.spend.capUsd.toFixed(2)}`,
+    ];
+  });
   return table(
-    ['Split', 'Model', 'Cost of all calls', 'Paid in the last run', 'New / cached calls in the last run', 'Estimate before the last run', 'Paid across runs', 'Cap', 'Balance before', 'Balance after'],
+    [
+      'Split',
+      'Model',
+      'All calls at list price',
+      'Paid for this split',
+      'Paid runs',
+      'Balance before the first paid run',
+      'Balance after the last paid run',
+      'New / cached calls in the run that wrote the file',
+      'Paid by all runs',
+      'Cap for all runs',
+    ],
     rows,
   );
 }
