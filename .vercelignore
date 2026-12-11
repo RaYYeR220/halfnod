@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/.output
+**/.wxt
+bench/data
+bench/.llm-cache
+bench/.cache
+bench/.scratch
+bench/py/.venv
+**/__pycache__
+apps/extension/e2e
+apps/extension/test-results
+apps/extension/playwright-report
