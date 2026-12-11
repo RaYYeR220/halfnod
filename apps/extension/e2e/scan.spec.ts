@@ -203,7 +203,7 @@ test('the options page changes settings and exports the session log', async ({ p
   await options.getByRole('button', { name: 'Export as JSON' }).click();
   const file = await (await download).path();
   const exported = JSON.parse(await readFile(file, 'utf8')) as { format: string; events: { kind: string; label?: string; ui?: string }[] };
-  expect(exported.format).toBe('halfnod-session/1');
+  expect(exported.format).toBe('halfnod-session/2');
   const kinds = new Set(exported.events.map((e) => e.kind));
   for (const k of ['activate', 'press', 'select', 'action', 'deactivate']) expect(kinds).toContain(k);
   expect(exported.events.find((e) => e.kind === 'select')?.label).toBe('Add to cart');

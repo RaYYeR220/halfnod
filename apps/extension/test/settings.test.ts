@@ -53,7 +53,7 @@ describe('session log', () => {
     expect(batches).toHaveLength(1);
     expect(batches[0].map((e) => e.kind)).toEqual(['press', 'step']);
     task = 't1';
-    log.log('task-start', { goal: 'buy boots' });
+    log.log('task-start', { mode: 'halfnod' });
     expect(batches).toHaveLength(2);
     expect(batches[1][0]).toMatchObject({ kind: 'task-start', task: 't1', host: 'shop.example', t: 42 });
   });
@@ -62,7 +62,49 @@ describe('session log', () => {
     const mk = (kind: LogEvent['kind'], t: number, task?: string): LogEvent => ({ kind, t, host: 'h', ...(task ? { task } : {}) });
     expect(appendEvents([mk('press', 1), mk('press', 2)], [mk('press', 3)], 2).map((e) => e.t)).toEqual([2, 3]);
     const doc = exportDocument([mk('task-start', 10, 'a'), mk('press', 11, 'a'), mk('step', 12, 'a'), mk('select', 13, 'a'), mk('task-stop', 20, 'a'), mk('press', 30)]);
-    expect(doc.tasks).toEqual([{ task: 'a', goal: null, start: 10, end: 20, presses: 1, steps: 1, selections: 1, undos: 0, actions: 0 }]);
+    expect(doc.format).toBe('halfnod-session/2');
+    expect(doc.tasks).toEqual([
+      {
+        task: 'a',
+        mode: null,
+        ui: null,
+        switches: null,
+        goalSource: null,
+        presses: 1,
+        steps: 1,
+        selections: 1,
+        undos: 0,
+        actions: 0,
+        start: 10,
+        end: 20,
+        durationMs: 10,
+        completed: true,
+      },
+    ]);
     expect(doc.events).toHaveLength(6);
+  });
+
+  it('summarises each task for the field study: settings, goal source, counts, duration, outcome', () => {
+    const ev = (kind: LogEvent['kind'], t: number, task: string, data: Record<string, unknown> = {}): LogEvent => ({ ...data, kind, t, host: 'h', task });
+    const doc = exportDocument([
+      ev('task-start', 1000, 'a', { mode: 'halfnod', ui: 'tree', switches: 1, intervalMs: 900, goalSource: null }),
+      ev('goal', 1100, 'a', { source: 'voice', words: 6 }),
+      ev('press', 1200, 'a'),
+      ev('press', 1300, 'a'),
+      ev('select', 1300, 'a'),
+      ev('undo', 1400, 'a'),
+      ev('goal', 1450, 'a', { cleared: true }),
+      ev('task-stop', 4000, 'a', { completed: true, goalSource: null }),
+      ev('task-start', 5000, 'b', { mode: 'rowcol', ui: 'tree', switches: 2, goalSource: 'popup' }),
+      ev('step', 5100, 'b'),
+      ev('task-stop', 6000, 'b', { completed: false }),
+      ev('task-start', 7000, 'c', { mode: 'halfnod', ui: 'deck', switches: 1, goalSource: 'typed' }),
+      ev('press', 7100, 'c'),
+    ]);
+    expect(doc.tasks.map((t) => [t.task, t.mode, t.ui, t.goalSource, t.presses, t.steps, t.selections, t.undos, t.durationMs, t.completed])).toEqual([
+      ['a', 'halfnod', 'tree', 'voice', 2, 0, 1, 1, 3000, true],
+      ['b', 'rowcol', 'tree', 'popup', 0, 1, 0, 0, 1000, false],
+      ['c', 'halfnod', 'deck', 'typed', 1, 0, 0, 0, null, false],
+    ]);
   });
 });

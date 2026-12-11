@@ -272,7 +272,8 @@ function Options() {
       <fieldset>
         <legend>Session log</legend>
         <p>
-          {logCount} events recorded. Start and finish a task from the Goal menu to measure it. Text typed into pages is never recorded.
+          {logCount} events recorded. Start and finish a task from the Goal menu to measure it. Text typed into pages and goals are
+          never recorded, only where a goal came from.
         </p>
         <div class="row">
           <button type="button" class="primary" onClick={exportLog} disabled={logCount === 0}>

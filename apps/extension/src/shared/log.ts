@@ -43,26 +43,87 @@ export function exportFileName(at: Date = new Date()): string {
   return `halfnod-session-${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}-${p(at.getHours())}${p(at.getMinutes())}.json`;
 }
 
-/** The exported file: events plus a summary per task. */
+/** One task of a field session, as the export summarises it. */
+export interface TaskSummary {
+  task: string;
+  /** Settings when the task started. */
+  mode: string | null;
+  ui: string | null;
+  switches: number | null;
+  /** How the goal was given during the task (the last source set), or null if there was none. */
+  goalSource: string | null;
+  presses: number;
+  steps: number;
+  selections: number;
+  undos: number;
+  actions: number;
+  start: number;
+  end: number | null;
+  /** From Start task to Finish task or Give up task; null while the task was never ended. */
+  durationMs: number | null;
+  /** Ended with Finish task (not given up, not left open). */
+  completed: boolean;
+}
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+/** The exported file: events plus a summary per task. Goal texts are never in the log, only where goals came from. */
 export function exportDocument(log: readonly LogEvent[], exportedAt: number = Date.now()) {
-  const tasks = new Map<string, { task: string; goal: unknown; start: number; end: number | null; presses: number; steps: number; selections: number; undos: number; actions: number }>();
+  const tasks = new Map<string, TaskSummary>();
   for (const e of log) {
     if (!e.task) continue;
     let s = tasks.get(e.task);
     if (!s) {
-      s = { task: e.task, goal: null, start: e.t, end: null, presses: 0, steps: 0, selections: 0, undos: 0, actions: 0 };
+      s = {
+        task: e.task,
+        mode: null,
+        ui: null,
+        switches: null,
+        goalSource: null,
+        presses: 0,
+        steps: 0,
+        selections: 0,
+        undos: 0,
+        actions: 0,
+        start: e.t,
+        end: null,
+        durationMs: null,
+        completed: false,
+      };
       tasks.set(e.task, s);
     }
-    if (e.kind === 'task-start') {
-      s.start = e.t;
-      s.goal = e.goal ?? null;
+    switch (e.kind) {
+      case 'task-start':
+        s.start = e.t;
+        s.mode = str(e.mode);
+        s.ui = str(e.ui);
+        s.switches = typeof e.switches === 'number' ? e.switches : null;
+        s.goalSource = str(e.goalSource) ?? s.goalSource;
+        break;
+      case 'task-stop':
+        s.end = e.t;
+        s.completed = e.completed !== false;
+        break;
+      case 'goal':
+        s.goalSource = str(e.source) ?? s.goalSource;
+        break;
+      case 'press':
+        s.presses++;
+        break;
+      case 'step':
+        s.steps++;
+        break;
+      case 'select':
+        s.selections++;
+        break;
+      case 'undo':
+        s.undos++;
+        break;
+      case 'action':
+        s.actions++;
+        break;
     }
-    if (e.kind === 'task-stop') s.end = e.t;
-    if (e.kind === 'press') s.presses++;
-    if (e.kind === 'step') s.steps++;
-    if (e.kind === 'select') s.selections++;
-    if (e.kind === 'undo') s.undos++;
-    if (e.kind === 'action') s.actions++;
   }
-  return { format: 'halfnod-session/1', exportedAt: new Date(exportedAt).toISOString(), tasks: [...tasks.values()], events: log };
+  for (const s of tasks.values()) s.durationMs = s.end === null ? null : Math.max(0, s.end - s.start);
+  return { format: 'halfnod-session/2', exportedAt: new Date(exportedAt).toISOString(), tasks: [...tasks.values()], events: log };
 }
