@@ -235,7 +235,7 @@ function llm(results: Result[]): string {
   return table(['Split', 'Call', 'Count', 'Parse ok', 'Statuses', 'Median latency', 'Cost'], rows);
 }
 
-function spend(results: Result[], scope: string): string {
+function spend(results: Result[], paidAll: string, cap: string): string {
   const rows = results.map((r) => {
     const paid = (r.spend.runs ?? []).filter((x) => x.usd > 0);
     const withBalance = paid.filter((x) => typeof x.balanceBeforeUsd === 'number' && typeof x.balanceAfterUsd === 'number');
@@ -262,8 +262,8 @@ function spend(results: Result[], scope: string): string {
       'Balance before the first paid run',
       'Balance after the last paid run',
       'New / cached calls in the run that wrote the file',
-      `Paid by all runs ${scope}`,
-      `Cap ${scope}`,
+      paidAll,
+      cap,
     ],
     rows,
   );
@@ -533,7 +533,7 @@ if (v2.length > 0) {
     '',
     tauSweep(v2),
   );
-  p('', '### Iteration 2: model calls and cost', '', llm(v2), '', spend(v2, 'in iteration 2'));
+  p('', '### Iteration 2: model calls and cost', '', llm(v2), '', spend(v2, 'Paid by all runs in iteration 2', 'Cap for iteration 2'));
   if (pg2) {
     p(
       '',
@@ -580,7 +580,7 @@ if (results.length > 0) {
     '',
     pickgoal(results),
   );
-  p('', '### Iteration 1: model calls and cost', '', llm(results), '', spend(results, 'for all runs'));
+  p('', '### Iteration 1: model calls and cost', '', llm(results), '', spend(results, 'Paid by all runs', 'Cap for all runs'));
   if (pg) {
     p(
       '',
