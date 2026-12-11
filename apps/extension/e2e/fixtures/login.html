@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sign in</title>
+    <style>
+      body { margin: 0; padding: 24px; font: 16px/1.4 system-ui, sans-serif; }
+      label { display: block; margin-top: 12px; }
+      input, button { padding: 8px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <h1>Sign in</h1>
+    <form onsubmit="event.preventDefault()">
+      <label for="user">Email</label>
+      <input id="user" type="email" name="email" />
+      <label for="pw">Password</label>
+      <input id="pw" type="password" name="password" />
+      <p><button type="submit">Sign in</button> <a href="#forgot">Forgot password?</a></p>
+    </form>
+  </body>
+</html>

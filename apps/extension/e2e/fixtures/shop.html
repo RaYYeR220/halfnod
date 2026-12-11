@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Trailhead Outfitters</title>
+    <style>
+      body { margin: 0; font: 16px/1.4 system-ui, sans-serif; color: #1d1d1f; background: #fafaf7; }
+      header { display: flex; gap: 20px; align-items: center; padding: 14px 28px; background: #fff; border-bottom: 1px solid #ddd; }
+      header .brand { font-weight: 700; margin-right: auto; }
+      header a { color: #1d1d1f; }
+      form.search { display: flex; gap: 8px; padding: 16px 28px; }
+      form.search input { flex: 1; padding: 8px; font: inherit; }
+      main { display: grid; grid-template-columns: 320px 1fr; gap: 28px; padding: 12px 28px; }
+      .photo { height: 220px; background: linear-gradient(135deg, #c9d6c3, #8aa58c); border-radius: 10px; }
+      .actions { display: flex; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+      button { padding: 10px 16px; font: inherit; border-radius: 8px; border: 1px solid #888; background: #fff; }
+      button.buy { background: #1d1d1f; color: #fff; }
+      textarea { width: 100%; height: 60px; font: inherit; }
+      .more { padding: 12px 28px 600px; }
+      .more ul { display: flex; gap: 16px; list-style: none; padding: 0; }
+      footer { padding: 20px 28px; border-top: 1px solid #ddd; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="brand">Trailhead Outfitters</span>
+      <a href="#home">Home</a>
+      <a href="#deals">Deals</a>
+      <a href="#help">Help</a>
+      <a href="#account">Account</a>
+      <span id="cart" aria-live="polite">Cart (0)</span>
+    </header>
+    <form class="search" onsubmit="event.preventDefault(); document.getElementById('searched').textContent = 'Searched: ' + this.q.value;">
+      <input name="q" type="search" placeholder="Search gear" aria-label="Search gear" />
+      <button type="submit">Search</button>
+      <span id="searched"></span>
+    </form>
+    <main>
+      <div class="photo" role="img" aria-label="Trail Runner 2 shoe"></div>
+      <section>
+        <h1>Trail Runner 2</h1>
+        <p>Light trail shoe with a grippy sole. $89.</p>
+        <label for="size">Size</label>
+        <select id="size" name="size">
+          <option>Choose a size</option>
+          <option>EU 40</option>
+          <option>EU 41</option>
+          <option>EU 42</option>
+          <option>EU 43</option>
+        </select>
+        <div class="actions">
+          <button class="buy" id="add" type="button">Add to cart</button>
+          <button type="button" id="wish">Add to wishlist</button>
+          <button type="button">Compare</button>
+        </div>
+        <label for="note">Gift note</label>
+        <textarea id="note" name="note"></textarea>
+      </section>
+    </main>
+    <section class="more">
+      <h2>You may also like</h2>
+      <ul>
+        <li><a href="#p1">Summit Jacket</a></li>
+        <li><a href="#p2">Ridge Pack 30</a></li>
+        <li><a href="#p3">Camp Mug</a></li>
+      </ul>
+    </section>
+    <footer>
+      <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a> · <a href="#contact">Contact</a>
+    </footer>
+    <script>
+      let count = 0;
+      document.getElementById('add').addEventListener('click', () => {
+        count += 1;
+        document.getElementById('cart').textContent = 'Cart (' + count + ')';
+      });
+      document.getElementById('wish').addEventListener('click', () => {
+        document.getElementById('wish').textContent = 'Saved to wishlist';
+      });
+    </script>
+  </body>
+</html>
