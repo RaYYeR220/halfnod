@@ -13,6 +13,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 /** Built by `wxt build --mode e2e`: same code, but the overlay's shadow root is open so tests can read it. */
 export const EXTENSION_DIR = path.resolve(here, '../.output/chrome-mv3-e2e');
 
+/**
+ * Real local addresses in ICE candidates (instead of mDNS names), so two browsers on this machine reach
+ * each other without an mDNS responder.
+ */
+export const WEBRTC_ARGS = ['--disable-features=WebRtcHideLocalIpsWithMdns'];
+
 /** Fast scanning keeps the suite short; presses are synced to the highlight, so it stays deterministic. */
 export const TEST_INTERVAL_MS = 300;
 
@@ -34,7 +40,7 @@ export const test = base.extend<Fixtures>({
       channel: 'chromium',
       headless: !process.env.HEADED,
       viewport: { width: 1280, height: 800 },
-      args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`],
+      args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`, ...WEBRTC_ARGS],
     });
     await use(context);
     await context.close();
