@@ -117,6 +117,22 @@ describe('harvest', () => {
     expect(harvest(document).els.map((el) => el.text)).toEqual(['Search', 'Dune: Part Two', 'Dune']);
   });
 
+  it('reads the label of a styled checkbox whose own box is invisible', () => {
+    document.body.innerHTML = `
+      <ul>
+        <li><label><input type="checkbox" style="opacity:0"><span>Vegan</span></label></li>
+        <li><input id="veg" type="radio" name="d" style="opacity:0"><label for="veg">Vegetarian</label></li>
+        <li><label><input type="checkbox"> Shown box</label></li>
+      </ul>`;
+    const h = harvest(document);
+    expect(h.els.map((el) => [el.tag, el.role, el.text])).toEqual([
+      ['label', 'checkbox', 'Vegan'],
+      ['label', 'radio', 'Vegetarian'],
+      ['input', undefined, 'Shown box'],
+    ]);
+    expect(h.nodes.get(h.els[0].id)?.localName).toBe('label');
+  });
+
   it('reads the options of a listbox, not the list as one element', () => {
     expect(texts(`<div role="listbox"><div role="option">Kraków</div><div role="option">Krakow am See</div></div>`)).toEqual(['Kraków', 'Krakow am See']);
     expect(texts(`<div role="listbox" aria-label="Colour" tabindex="0"></div>`)).toEqual(['Colour']);

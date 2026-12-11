@@ -174,6 +174,18 @@ function descendantAlt(el: Element): string {
   return parts.join(' ');
 }
 
+const TOGGLES = new Set(['checkbox', 'radio']);
+
+/** The label that clicks this control: the one wrapping it, or the one pointing at its id. */
+function labelOf(el: Element): Element | null {
+  const wrapping = el.closest('label');
+  if (wrapping) return wrapping;
+  const id = el.getAttribute('id');
+  if (!id) return null;
+  const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/["\\]/g, '\\$&');
+  return rootOf(el).querySelector(`label[for="${escaped}"]`);
+}
+
 function isTextField(el: Element): boolean {
   const tag = el.localName;
   if (tag === 'textarea' || tag === 'select' || isEditable(el)) return true;
@@ -238,14 +250,17 @@ export function harvest(doc: Document, opts: HarvestOptions = {}): Harvested {
   let hasPassword = false;
   let pointerChecks = 0;
 
-  const add = (el: Element, rect: DOMRect, off: Offset): void => {
+  const added = new Set<Element>();
+
+  const add = (el: Element, rect: DOMRect, off: Offset, asRole?: string): void => {
     const view = off.frame ? null : el.ownerDocument.defaultView;
     const x = rect.left + (view?.scrollX ?? 0) + off.dx;
     const y = rect.top + (view?.scrollY ?? 0) + off.dy;
-    if (x + rect.width <= 0 || y + rect.height <= 0) return;
+    if (x + rect.width <= 0 || y + rect.height <= 0 || added.has(el)) return;
+    added.add(el);
     const { text, label, placeholder } = names(el);
     const tag = el.localName;
-    const role = roleOf(el) || (isEditable(el) ? 'textbox' : '');
+    const role = asRole || roleOf(el) || (isEditable(el) ? 'textbox' : '');
     const item: El = {
       id: `e${els.length}`,
       tag,
@@ -299,6 +314,12 @@ export function harvest(doc: Document, opts: HarvestOptions = {}): Harvested {
       if (kind && (!inside || kind === 'control')) {
         const rect = el.getBoundingClientRect();
         if (isVisible(el, rect)) add(el, rect, off);
+        else if (TOGGLES.has((el.getAttribute('type') ?? '').toLowerCase()) && tag === 'input') {
+          // A styled checkbox or radio: the box itself is invisible, its label is what a person clicks.
+          const label = labelOf(el);
+          const lr = label?.getBoundingClientRect();
+          if (label && lr && isVisible(label, lr)) add(label, lr, off, (el.getAttribute('type') ?? '').toLowerCase());
+        }
       }
       const nowInside = inside || kind !== null;
 
