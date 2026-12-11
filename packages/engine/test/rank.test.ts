@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { El, LinearWeights } from '../src/index';
-import { DEFAULT_WEIGHTS, FEATURE_NAMES, featureProbs, featurize, linearProbs, tokens } from '../src/index';
+import {
+  DEFAULT_WEIGHTS,
+  FEATURE_NAMES,
+  candidateStep,
+  featureProbs,
+  featurize,
+  inFilter,
+  linearProbs,
+  tokens,
+} from '../src/index';
 
 function el(id: string, tag: string, text: string, y: number, extra: Partial<El> = {}): El {
   return { id, tag, text, bbox: [100, y, 120, 30], clickable: true, ...extra };
@@ -15,6 +24,30 @@ const page: El[] = [
   el('flights', 'a', 'Flights', 60, { bbox: [300, 60, 80, 30] }),
   el('deals', 'button', 'See all deals', 1500),
 ];
+
+describe('inFilter', () => {
+  it('keeps interactive tags, interactive role tokens and clickable elements', () => {
+    expect(inFilter(el('a', 'A', 'x', 0, { clickable: false }))).toBe(true);
+    expect(inFilter(el('l', 'label', 'x', 0, { clickable: false }))).toBe(true);
+    expect(inFilter(el('s', 'summary', 'x', 0, { clickable: false }))).toBe(true);
+    expect(inFilter(el('d', 'div', 'x', 0, { clickable: false, role: 'presentation Button' }))).toBe(true);
+    expect(inFilter(el('c', 'span', 'x', 0, { clickable: true }))).toBe(true);
+  });
+
+  it('drops non-interactive elements', () => {
+    expect(inFilter(el('d', 'div', 'x', 0, { clickable: false }))).toBe(false);
+    expect(inFilter(el('p', 'span', 'x', 0, { clickable: false, role: 'presentation' }))).toBe(false);
+    expect(inFilter(el('i', 'li', 'x', 0, { clickable: false, role: 'buttons' }))).toBe(false);
+  });
+
+  it('restricts a step to candidates without touching the other fields', () => {
+    const step = { els: [el('d', 'div', 'x', 0, { clickable: false }), el('b', 'button', 'Go', 0)], prev: ['p'] };
+    const c = candidateStep(step);
+    expect(c.els.map((e) => e.id)).toEqual(['b']);
+    expect(c.prev).toBe(step.prev);
+    expect(step.els).toHaveLength(2);
+  });
+});
 
 describe('tokens', () => {
   it('lowercases, drops stopwords and strips plurals', () => {

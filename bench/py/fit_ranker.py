@@ -49,7 +49,7 @@ class Split:
         )
 
 
-def load(split: str, mode: str, feats_dir: Path) -> tuple[Split, int]:
+def load(split: str, mode: str, feats_dir: Path) -> tuple[Split, dict]:
     meta_path = feats_dir / f"{split}.{mode}.json"
     bin_path = feats_dir / f"{split}.{mode}.f32"
     if not meta_path.exists() or not bin_path.exists():
@@ -63,7 +63,14 @@ def load(split: str, mode: str, feats_dir: Path) -> tuple[Split, int]:
         sys.exit(f"{bin_path.name}: {len(X)} rows, meta says {n.sum()}")
     full = Split(X, n, [s["target"] for s in steps], [s["taskId"] for s in steps], names)
     keep = np.array([i for i, s in enumerate(steps) if s["target"] and s["n"] > 0], dtype=np.int64)
-    return full.subset(keep), len(steps)
+    no_target = sum(1 for s in steps if s.get("rawTargets", len(s["target"])) == 0)
+    counts = {
+        "steps_total": len(steps),
+        "steps_scored": int(len(keep)),
+        "excluded_no_target": no_target,
+        "excluded_target_outside_filter": len(steps) - int(len(keep)) - no_target,
+    }
+    return full.subset(keep), counts
 
 
 def _seg_sum(a: np.ndarray, starts: np.ndarray) -> np.ndarray:
@@ -123,7 +130,7 @@ def scores(w_raw: np.ndarray, d: Split) -> np.ndarray:
     return d.X @ w_raw
 
 
-def metrics(w_raw: np.ndarray, d: Split, total_steps: int) -> dict:
+def metrics(w_raw: np.ndarray, d: Split, counts: dict | None = None) -> dict:
     s = scores(w_raw, d)
     ranks = []
     loglik = []
@@ -143,7 +150,8 @@ def metrics(w_raw: np.ndarray, d: Split, total_steps: int) -> dict:
     out["nll"] = round(float(np.mean(loglik)), 4)
     out["median_rank"] = float(np.median(r))
     out["steps_scored"] = int(len(r))
-    out["steps_total"] = int(total_steps)
+    if counts:
+        out.update({k: v for k, v in counts.items() if k != "steps_scored"})
     return out
 
 
@@ -164,7 +172,7 @@ def choose_lambda(d: Split) -> tuple[float, dict]:
     table = {}
     for l2 in LAMBDAS:
         w = fit(trs, l2) / sd
-        table[str(l2)] = metrics(w, va, len(val_idx))
+        table[str(l2)] = metrics(w, va)
     best = min(LAMBDAS, key=lambda l2: table[str(l2)]["nll"])
     return best, table
 
@@ -187,8 +195,8 @@ def main(argv=None) -> int:
     default_path = RANK_DIR / "weights.default.json"
     report: dict = {"train": args.train, "eval": args.eval, "modes": {}}
     for mode in ("goal", "nogoal"):
-        train, _ = load(args.train, mode, args.feats)
-        test, test_total = load(args.eval, mode, args.feats)
+        train, train_counts = load(args.train, mode, args.feats)
+        test, test_counts = load(args.eval, mode, args.feats)
         if args.l2 is None:
             l2, search = choose_lambda(train)
         else:
@@ -199,18 +207,20 @@ def main(argv=None) -> int:
         res = {
             "l2": l2,
             "train_steps": int(len(train.n)),
+            "train_counts": train_counts,
             "lambda_search_heldout": search,
-            "fitted": metrics(w, test, test_total),
-            "default": metrics(default_w, test, test_total),
+            "fitted": metrics(w, test, test_counts),
+            "default": metrics(default_w, test, test_counts),
             "weights": dict(zip(train.names, np.round(w, 4).tolist())),
         }
         report["modes"][mode] = res
-        print(f"[{mode}] l2={l2:g} train_steps={res['train_steps']}")
+        print(f"[{mode}] l2={l2:g} train {train_counts}")
+        print(f"  eval {test_counts}")
         for label in ("fitted", "default"):
             m = res[label]
             print(
                 f"  {label:8s} R@1 {m['R@1']:.3f}  R@3 {m['R@3']:.3f}  R@5 {m['R@5']:.3f}  R@10 {m['R@10']:.3f}"
-                f"  R@60 {m['R@60']:.3f}  MRR {m['MRR']:.3f}  nll {m['nll']:.3f}  ({m['steps_scored']}/{m['steps_total']} steps)"
+                f"  R@60 {m['R@60']:.3f}  MRR {m['MRR']:.3f}  nll {m['nll']:.3f}"
             )
         if not args.dry_run:
             out = {
