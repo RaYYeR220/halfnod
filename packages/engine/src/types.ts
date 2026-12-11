@@ -36,3 +36,9 @@ export interface Viewport {
 }
 
 export const DEFAULT_VIEWPORT: Viewport = Object.freeze({ w: 1280, h: 1080 });
+
+/** Scan steps (highlight positions visited until the final press) and switch presses. */
+export interface Cost {
+  steps: number;
+  presses: number;
+}
