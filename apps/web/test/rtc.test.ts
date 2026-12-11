@@ -281,6 +281,25 @@ describe('host and phone over the mailbox', () => {
     await until(() => connected(host, fresh.remote), 'link to the reloaded page');
   });
 
+  it('one phone at a time: a second page waits its turn instead of fighting the first', async () => {
+    const { host } = rig.host();
+    const first = rig.phone();
+    await until(() => connected(host, first.remote), 'first phone');
+    const second = rig.phone();
+    await sleep(300);
+    expect(first.remote.status().state).toBe('connected');
+    expect(second.remote.status().state).toBe('connecting');
+    // The waiting page only repeats its hello now and then (400, 800, 1600 ms here).
+    expect(rig.log.posts.filter((room) => room === rig.room).length).toBeLessThanOrEqual(4);
+
+    first.remote.pause();
+    await until(() => connected(host, second.remote), 'the second phone once the first lets go');
+    first.remote.resume();
+    await sleep(300);
+    expect(second.remote.status().state).toBe('connected');
+    expect(first.remote.status().state).not.toBe('connected');
+  });
+
   it('unpairing ends the phone page, and a stale link stays ended', async () => {
     const { host } = rig.host();
     const { remote } = rig.phone();
