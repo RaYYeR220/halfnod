@@ -73,11 +73,15 @@ export default defineContentScript({
           sendResponse(ctl.status());
           return;
         case 'press':
-          ctl.press(toLocalTime(msg.tPress));
+          ctl.press(toLocalTime(msg.tPress), msg.src ? { src: msg.src, lagMs: msg.lagMs } : undefined);
           sendResponse({ ok: ctl.isActive() });
           return;
         case 'status':
           sendResponse(ctl.status());
+          return;
+        case 'phone':
+          ctl.phone(msg.link);
+          sendResponse({ ok: true });
           return;
       }
     };

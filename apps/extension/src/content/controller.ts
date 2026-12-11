@@ -9,7 +9,8 @@ import {
   type ScanState,
   type Scanner,
 } from '@halfnod/engine';
-import type { AiState, ContentStatus, RankBody, RankReply, TabState } from '../shared/messages';
+import type { AiState, ContentStatus, PressSource, RankBody, RankReply, TabState } from '../shared/messages';
+import { PHONE_DOWN_TEXT, type PhoneLink } from '../shared/phone';
 import { blend, localPredict, rankBody, remotePredict } from '../shared/predict';
 import { isExcluded, type Settings } from '../shared/settings';
 import { perform, readValue } from './actions';
@@ -59,8 +60,10 @@ export interface Controller {
   activate(): void;
   deactivate(): void;
   toggle(): void;
-  /** A press at time t on the performance.now() clock. */
-  press(t: number): void;
+  /** A press at time t on the performance.now() clock; `from` marks presses from the phone switch. */
+  press(t: number, from?: { src: PressSource; lagMs?: number }): void;
+  /** The phone switch connected, dropped (scanning pauses until the next press) or was unpaired. */
+  phone(link: PhoneLink): void;
   next(t: number): void;
   back(): void;
   /** Should this key event reach the page even though Halfnod is on? */
@@ -130,6 +133,8 @@ export function createController(deps: ControllerDeps): Controller {
   let userPaused = false;
   let busy: string | null = null;
   let notice: { text: string; until: number } | null = null;
+  /** The phone switch dropped: said in the panel until it is back or unpaired. */
+  let phoneDown = false;
   let lastToggle = -Infinity;
 
   let h: Harvested = { els: [], nodes: new Map(), hasPassword: false, url: '', title: '' };
@@ -770,7 +775,7 @@ export function createController(deps: ControllerDeps): Controller {
       lit: st.index,
       paused: st.paused,
       busy,
-      notice: notice && notice.until > performance.now() ? notice.text : null,
+      notice: notice && notice.until > performance.now() ? notice.text : phoneDown ? PHONE_DOWN_TEXT : null,
       goal: tab.goal,
       ai,
       taskRunning: Boolean(tab.task),
@@ -924,19 +929,20 @@ export function createController(deps: ControllerDeps): Controller {
       else ctl.activate();
     },
 
-    press(t) {
+    press(t, from) {
       if (!active) return;
       restartOnFrame = null;
       overlay?.flash();
+      const src = from ? { src: from.src, lagMs: from.lagMs ?? null } : {};
       if (busy) {
-        deps.log.log('press', { t, ignored: 'busy' });
+        deps.log.log('press', { t, ignored: 'busy', ...src });
         return;
       }
       if (retimed && t >= retimed.from && t < retimed.to) t = retimed.to;
       const before = scanner.tick(performance.now());
       const at = scanner.historyAt(t);
       const res = scanner.press(t);
-      deps.log.log('press', { t, paused: before.paused, lit: at?.itemId ?? null });
+      deps.log.log('press', { t, paused: before.paused, lit: at?.itemId ?? null, ...src });
       const wasUserPaused = userPaused;
       userPaused = false;
       if (!res.selected) {
@@ -978,6 +984,24 @@ export function createController(deps: ControllerDeps): Controller {
         if (flow.kind !== 'main') toMain();
         else void undo();
       }
+      shown = null;
+      draw();
+    },
+
+    phone(link) {
+      const wasDown = phoneDown;
+      phoneDown = link === 'disconnected';
+      if (!active) return;
+      deps.log.log('phone', { link });
+      if (phoneDown && !wasDown) {
+        // Nothing gets selected while the person may not be able to press: wait for the next press.
+        if (!scanner.state().paused) {
+          scanner.pause();
+          deps.log.log('pause', { by: 'phone' });
+        }
+        notice = null;
+      }
+      if (link === 'connected') say('Phone connected');
       shown = null;
       draw();
     },

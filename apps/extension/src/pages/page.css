@@ -162,3 +162,77 @@ label {
   min-height: 1.4em;
   font-weight: 700;
 }
+
+/* ---------- phone switch ---------- */
+
+.phone-status {
+  margin-bottom: 12px;
+}
+
+.phone-detail {
+  font-weight: 400;
+  color: var(--hn-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.phone-code {
+  margin: 0 0 12px;
+}
+
+.qr {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  margin: 0 0 12px;
+  border-radius: 8px;
+}
+
+.phone-link {
+  word-break: break-all;
+  color: var(--hn-fg);
+}
+
+/* ---------- timing check ---------- */
+
+.cal-area:focus {
+  outline: none;
+}
+
+.cal-area:focus-visible {
+  outline: 3px solid var(--hn-fg);
+  outline-offset: 4px;
+}
+
+.cal-boxes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+
+.cal-box {
+  display: grid;
+  place-items: center;
+  min-height: 80px;
+  border: 3px solid var(--hn-line);
+  border-radius: var(--hn-radius);
+  background: var(--hn-surface);
+  font-weight: 700;
+}
+
+.cal-box.is-target {
+  border-color: var(--hn-fg);
+  border-style: dashed;
+}
+
+.cal-box.is-lit {
+  border-color: var(--hn-accent);
+  background: var(--hn-accent);
+  color: var(--hn-ink);
+}
+
+.cal-box.is-lit.is-target {
+  border-style: solid;
+  border-color: var(--hn-fg);
+}

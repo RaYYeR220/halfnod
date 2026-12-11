@@ -14,7 +14,8 @@ export type LogKind =
   | 'resume'
   | 'goal'
   | 'page'
-  | 'ai';
+  | 'ai'
+  | 'phone';
 
 /** One session-log entry. Typed text is never logged, only its length. */
 export interface LogEvent {
