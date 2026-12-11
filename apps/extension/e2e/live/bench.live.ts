@@ -65,9 +65,16 @@ let worker: Worker;
 
 if (!process.env.DRY) test.describe.configure({ mode: 'serial' });
 
-test.beforeAll(async () => {
+test.beforeAll(() => {
   mkdirSync(SHOTS, { recursive: true });
   mkdirSync(FIELD, { recursive: true });
+});
+
+/**
+ * A fresh browser profile for every run: sites remember things (arXiv keeps the last sort order, weather
+ * sites the last city), and the second run of a task must not start where the first one ended.
+ */
+test.beforeEach(async () => {
   const args = process.env.DRY ? [] : [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`];
   context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -81,7 +88,7 @@ test.beforeAll(async () => {
   worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
 });
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await context?.close();
 });
 
