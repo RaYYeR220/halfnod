@@ -16,7 +16,7 @@ import {
 import { INTERVALS_S, r4, summarize } from './aggregate';
 import { BENCH_DIR, DATA_DIR, arg, loadSteps } from './data';
 import { METHODS, REGIMES, evaluateSplit, type Prediction, type SplitEvaluation } from './harness';
-import { DECK_K, GATE_TAUS, MACRO_MAX_ACTIONS, MAX_LLM_CHIPS, NOISE_LOW, type BenchStep, type Card } from './methods';
+import { DECK_K, GATE_TAUS, MACRO_MAX_ACTIONS, MAX_LLM_CHIPS, NOISE_LOW, VALUE_RULES, type BenchStep, type Card, type ValueRule } from './methods';
 import { COMPLETION_K, STOPWORDS, VOICE_GOAL, buildVocab } from './saygoal';
 import { workerTrees } from './trees';
 import { Budget, BudgetExceeded, CACHE_DIR, VeniceError, apiKeyFromEnv, modelInfo, requestBody, veniceBalance, veniceTransport } from './venice';
@@ -92,9 +92,11 @@ const vocabFile = JSON.parse(readFileSync(vocabPath, 'utf8')) as {
 if (vocabFile.split !== 'train') throw new Error(`${vocabPath} is not from the train split`);
 const vocab = buildVocab(vocabFile.texts);
 
-// Gated deck tau: tuned on test_task, then frozen for every other split.
+// Gated deck tau (per value-card rule): tuned on test_task, then frozen for every other split.
+// --tau x sets it for both rules, --tau-ablation y for the 'tau' rule alone.
 const tauArg = arg('tau');
-let tau: number | undefined = tauArg === undefined ? undefined : Number(tauArg);
+let tau: Record<ValueRule, number> | undefined =
+  tauArg === undefined ? undefined : { always: Number(tauArg), tau: Number(arg('tau-ablation', tauArg)) };
 let tauSource = tauArg === undefined ? 'tuned on this split (full goal)' : '--tau';
 if (tau === undefined && split !== 'test_task') {
   const tuned = resolve(resultsDir, 'test_task.json');
@@ -102,13 +104,13 @@ if (tau === undefined && split !== 'test_task') {
     console.error(`no tau: run test_task first (it writes ${tuned}) or pass --tau`);
     process.exit(2);
   }
-  const t = JSON.parse(readFileSync(tuned, 'utf8')) as { gate?: { tau: number; tuned: boolean } };
+  const t = JSON.parse(readFileSync(tuned, 'utf8')) as { gate?: { tau: Record<ValueRule, number>; tuned: boolean } };
   if (!t.gate?.tuned) throw new Error(`${tuned} has no tuned tau`);
   tau = t.gate.tau;
   tauSource = 'frozen from results/v2/test_task.json';
 }
-if (tau !== undefined && !Number.isFinite(tau)) throw new Error('bad --tau');
-console.log(`vocabulary ${vocab.length} words from ${vocabFile.tasks} train tasks; tau ${tau ?? 'tuned here'} (${tauSource})`);
+if (tau !== undefined && !Object.values(tau).every(Number.isFinite)) throw new Error('bad --tau');
+console.log(`vocabulary ${vocab.length} words from ${vocabFile.tasks} train tasks; tau ${tau ? JSON.stringify(tau) : 'tuned here'} (${tauSource})`);
 
 const apiKey = apiKeyFromEnv();
 const balanceBefore = await veniceBalance(apiKey);
@@ -304,6 +306,7 @@ const result = {
   taskLimit,
   config: {
     gateTaus: GATE_TAUS,
+    gateValueRules: VALUE_RULES,
     tau: ev.gate.tau,
     tauSource,
     shortGoal: {
@@ -451,7 +454,7 @@ function exportPrediction(p: Prediction, els: El[]) {
 
 console.log(
   `\nfresh spend ${spentNow.toFixed(4)} USD (${fresh} new calls, ${cached} cached); iteration ${iteration} ` +
-    `${(spentBefore + spentNow).toFixed(4)} / ${maxUsd}; tau ${ev.gate.tau} (${tauSource}); ` +
+    `${(spentBefore + spentNow).toFixed(4)} / ${maxUsd}; tau ${JSON.stringify(ev.gate.tau)} (${tauSource}); ` +
     `balance ${balanceBefore} -> ${balanceAfter}`,
 );
 const pad = (s: unknown, w: number) => String(s ?? '-').padEnd(w);

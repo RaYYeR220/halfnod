@@ -579,17 +579,24 @@ export async function halfnodDeckOutcome(
 /** Taus tried for the gated deck; the one used is chosen on test_task full goal and then frozen. */
 export const GATE_TAUS: readonly number[] = [0.2, 0.3, 0.4, 0.5, 0.6];
 
+/**
+ * How a gated deck treats value cards: 'always' shows them whatever their probability (the
+ * gated deck as specified); 'tau' gates them like any other card (an ablation).
+ */
+export type ValueRule = 'always' | 'tau';
+export const VALUE_RULES: readonly ValueRule[] = ['always', 'tau'];
+
 /** A card that types or chooses an exact value (an element card with a value, or a macro whose first action has one). */
 export function isValueCard(c: Card): boolean {
   return c.value !== undefined;
 }
 
 /**
- * The cards a gated deck shows, in deck order: value cards always (they behave as in the
- * plain deck), any other card only when the blended probability of its element is at least tau.
+ * The cards a gated deck shows, in deck order: any card whose element has a blended
+ * probability of at least tau, and (rule 'always') every value card.
  */
-export function gateDeck(deck: Card[], probs: number[], tau: number): Card[] {
-  return deck.filter((c) => isValueCard(c) || (probs[c.idx] ?? 0) >= tau);
+export function gateDeck(deck: Card[], probs: number[], tau: number, rule: ValueRule = 'always'): Card[] {
+  return deck.filter((c) => (rule === 'always' && isValueCard(c)) || (probs[c.idx] ?? 0) >= tau);
 }
 
 /**
@@ -603,8 +610,9 @@ export async function halfnodGatedOutcome(
   gold: GoldStep[],
   at: number,
   trees: TreeService,
+  rule: ValueRule = 'always',
 ): Promise<DeckOutcome> {
-  const shown = gateDeck(deck, inp.probs, tau);
+  const shown = gateDeck(deck, inp.probs, tau, rule);
   if (shown.length === 0) return { parts: await halfnodTreeParts(inp, trees), deckPos: null, via: 'tree', covers: 0, shown: 0 };
   return { ...(await halfnodDeckOutcome(inp, shown, gold, at, trees)), shown: shown.length };
 }

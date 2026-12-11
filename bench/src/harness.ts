@@ -20,6 +20,7 @@ import {
   DECK_K,
   GATE_TAUS,
   NOISE_LOW,
+  VALUE_RULES,
   buildDeck,
   candidates,
   goalVocab,
@@ -46,6 +47,7 @@ import {
   type Part,
   type Reach,
   type Unreachable,
+  type ValueRule,
 } from './methods';
 
 /**
@@ -120,7 +122,8 @@ export interface DeckInfo {
   cards?: number;
 }
 
-export const tauKey = (tau: number): string => tau.toFixed(2);
+/** Key of one gated deck variant: value-card rule and tau. */
+export const gateKey = (tau: number, rule: ValueRule = 'always'): string => `${rule}:${tau.toFixed(2)}`;
 
 export interface StepRecord {
   taskId: string;
@@ -132,7 +135,7 @@ export interface StepRecord {
   deck: Partial<Record<Regime, DeckInfo>>;
   /** Gated deck at the tau in use. */
   gated: Partial<Record<Regime, DeckInfo>>;
-  /** Gated deck at every tau tried, per goal source. */
+  /** Gated deck at every tau and value-card rule tried, per goal source (keys from gateKey). */
   gatedSweep: Partial<Record<Source, Record<string, { cost: StepCost; info: DeckInfo | null }>>>;
 }
 
@@ -159,7 +162,7 @@ export interface TaskRecord {
   all: Record<Method, StepCost>;
   /** The same over reachable steps only (goal entry included). */
   reachable: Record<Method, StepCost>;
-  /** Gated deck totals (all steps, goal entry included) at every tau tried. */
+  /** Gated deck totals (all steps, goal entry included) at every tau and value-card rule tried. */
   gatedSweep: Record<Regime, Record<string, StepCost>>;
 }
 
@@ -182,11 +185,12 @@ export interface Prediction {
 }
 
 export interface GateChoice {
-  /** The tau the gated methods use. */
-  tau: number;
+  /** Tau per value-card rule; the gated methods use rule 'always', rule 'tau' is an ablation. */
+  tau: Record<ValueRule, number>;
   /** True when it was chosen on this split (lowest mean steps per task, full goal), false when given. */
   tuned: boolean;
   taus: number[];
+  rules: ValueRule[];
 }
 
 export interface SplitEvaluation {
@@ -212,8 +216,8 @@ export interface HarnessOptions {
   onPlan?: (plan: { goals: LlmRequest[]; ranks: LlmRequest[]; pickgoalProxy: LlmRequest[] }) => void | Promise<void>;
   /** Completion vocabulary for typing the short goal (most likely first); none gives the plain keyboard plus enter. */
   vocab?: string[];
-  /** Tau for the gated deck; when absent it is tuned on this split's full-goal tasks. */
-  tau?: number;
+  /** Tau per value-card rule for the gated deck; when absent it is tuned on this split's full-goal tasks. */
+  tau?: Record<ValueRule, number>;
   onProgress?: (what: string, done: number, of: number) => void;
   /** Tree solver; defaults to in-process. */
   trees?: TreeService;
@@ -267,12 +271,12 @@ export function goalCosts(pick: Pick<PickInfo, 'cost'>, say: SayGoal): Record<Re
   };
 }
 
-/** The tau with the lowest mean full-goal steps per task (ties: the smaller tau). */
-export function chooseTau(tasks: Pick<TaskRecord, 'gatedSweep'>[], taus: readonly number[]): number {
+/** The tau with the lowest mean full-goal steps per task under the rule (ties: the smaller tau). */
+export function chooseTau(tasks: Pick<TaskRecord, 'gatedSweep'>[], taus: readonly number[], rule: ValueRule = 'always'): number {
   let best = taus[0];
   let bestMean = Infinity;
   for (const tau of taus) {
-    const xs = tasks.map((t) => t.gatedSweep.fullgoal[tauKey(tau)].steps);
+    const xs = tasks.map((t) => t.gatedSweep.fullgoal[gateKey(tau, rule)].steps);
     const m = xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
     if (m < bestMean - 1e-9) {
       best = tau;
@@ -329,7 +333,8 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
   const playground = opts.playground ?? new Set<string>();
   const tasks = groupTasks(all);
   const vocab = opts.vocab ?? [];
-  const taus = opts.tau === undefined ? [...GATE_TAUS] : [...new Set([...GATE_TAUS, opts.tau])].sort((a, b) => a - b);
+  const taus = [...new Set([...GATE_TAUS, ...Object.values(opts.tau ?? {})])].sort((a, b) => a - b);
+  const gates = VALUE_RULES.flatMap((rule) => taus.map((tau) => ({ rule, tau, key: gateKey(tau, rule) })));
   const says = new Map(tasks.map((list) => [list[0].taskId, sayGoal(list[0].task, vocab)]));
 
   const prepared: Prepared[][] = tasks.map((list) =>
@@ -441,7 +446,7 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
     const gold: GoldStep[] = list.map((p) => ({ op: p.step.op, value: p.step.value, cands: p.cands, reach: p.reach }));
     // Last step index completed by a macro taken earlier, per deck UI and goal source (and tau).
     const coveredDeck: Record<Source, number> = { nogoal: -1, pickgoal: -1, saygoal: -1, fullgoal: -1 };
-    const coveredGated = Object.fromEntries(SOURCES.map((s) => [s, Object.fromEntries(taus.map((t) => [tauKey(t), -1]))])) as Record<
+    const coveredGated = Object.fromEntries(SOURCES.map((s) => [s, Object.fromEntries(gates.map((g) => [g.key, -1]))])) as Record<
       Source,
       Record<string, number>
     >;
@@ -464,7 +469,7 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
       if (reach.reason !== null) {
         const c = costOf(unreachableParts(step, cands));
         for (const m of METHODS) costs[m] = c;
-        for (const s of SOURCES) gatedSweep[s] = Object.fromEntries(taus.map((t) => [tauKey(t), { cost: c, info: null }]));
+        for (const s of SOURCES) gatedSweep[s] = Object.fromEntries(gates.map((g) => [g.key, { cost: c, info: null }]));
       } else {
         const t = reach.targets;
         costs.linear = costOf(linearParts(step, cands, t));
@@ -488,8 +493,8 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
           };
           const treeUi = halfnodTreeParts(inp, trees);
           const deckUi = at <= coveredDeck[s] ? null : halfnodDeckOutcome(inp, decks[s]!, gold, at, trees);
-          const gatedUi = taus.map((tau) =>
-            at <= coveredGated[s][tauKey(tau)] ? null : halfnodGatedOutcome(inp, decks[s]!, tau, gold, at, trees),
+          const gatedUi = gates.map(({ rule, tau, key }) =>
+            at <= coveredGated[s][key] ? null : halfnodGatedOutcome(inp, decks[s]!, tau, gold, at, trees, rule),
           );
           return { s, tree: await treeUi, deck: await deckUi, gated: await Promise.all(gatedUi) };
         });
@@ -511,11 +516,11 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
             deckInfo[r] = info;
           }
           gatedSweep[h.s] = Object.fromEntries(
-            taus.map((tau, i) => {
+            gates.map(({ key }, i) => {
               const g = h.gated[i];
-              if (g === null) return [tauKey(tau), { cost: zeroCost(), info: { pos: null, via: 'covered' } }];
-              if (g.covers > 0) coveredGated[h.s][tauKey(tau)] = at + g.covers;
-              return [tauKey(tau), { cost: costOf(g.parts), info: { pos: g.deckPos, via: g.via, cards: g.shown ?? 0 } }];
+              if (g === null) return [key, { cost: zeroCost(), info: { pos: null, via: 'covered' } }];
+              if (g.covers > 0) coveredGated[h.s][key] = at + g.covers;
+              return [key, { cost: costOf(g.parts), info: { pos: g.deckPos, via: g.via, cards: g.shown ?? 0 } }];
             }),
           );
         }
@@ -561,7 +566,7 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
       REGIMES.map((r) => [
         r,
         Object.fromEntries(
-          taus.map((tau) => [tauKey(tau), records.reduce((a, rec) => add(a, rec.gatedSweep[sourceOf(r)]![tauKey(tau)].cost), goal[r])]),
+          gates.map(({ key }) => [key, records.reduce((a, rec) => add(a, rec.gatedSweep[sourceOf(r)]![key].cost), goal[r])]),
         ),
       ]),
     ) as TaskRecord['gatedSweep'];
@@ -591,14 +596,12 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
   );
 
   // The gated methods use the given tau, or the one with the lowest full-goal steps per task here.
-  const tau = opts.tau ?? chooseTau(
-    perTask.map((x) => x.task),
-    taus,
-  );
+  const tau: Record<ValueRule, number> =
+    opts.tau ?? (Object.fromEntries(VALUE_RULES.map((rule) => [rule, chooseTau(perTask.map((x) => x.task), taus, rule)])) as Record<ValueRule, number>);
   for (const x of perTask) {
     for (const rec of x.steps) {
       for (const r of REGIMES) {
-        const g = rec.gatedSweep[sourceOf(r)]![tauKey(tau)];
+        const g = rec.gatedSweep[sourceOf(r)]![gateKey(tau.always)];
         rec.costs[gatedMethod(r)] = g.cost;
         if (g.info) rec.gated[r] = g.info;
       }
@@ -627,7 +630,7 @@ export async function evaluateSplit(all: BenchStep[], opts: HarnessOptions): Pro
     calls,
     predictions,
     mindactMissing,
-    gate: { tau, tuned: opts.tau === undefined, taus },
+    gate: { tau, tuned: opts.tau === undefined, taus, rules: [...VALUE_RULES] },
     vocabSize: new Set(vocab).size,
   };
 }

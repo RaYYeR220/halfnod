@@ -2,7 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Breakdown, GateHits, SplitSummary, Stat } from './aggregate';
 import { BENCH_DIR, arg } from './data';
-import { REGIMES, V1_METHODS, V1_REGIMES, deckMethod, gatedMethod, treeMethod, type Method, type Regime, type Ui } from './harness';
+import { REGIMES, V1_METHODS, V1_REGIMES, deckMethod, gateKey, gatedMethod, treeMethod, type Method, type Regime, type Ui } from './harness';
+import type { ValueRule } from './methods';
 
 // Renders bench/results/summary.md from the results JSON files and nothing else:
 // pnpm -F bench report
@@ -42,7 +43,7 @@ type V2Result = Result &
   Pick<SplitSummary, 'saygoal' | 'gate'> & {
     iteration: string;
     config: Result['config'] & {
-      tau: number;
+      tau: Record<ValueRule, number>;
       tauSource: string;
       shortGoal: { stopwords: number; completionK: number; vocab: { tasks: number; words: number; excluded: Record<string, number> } };
     };
@@ -289,6 +290,15 @@ function matrix(r: V2Result): string {
     return x === null ? '–' : `${f1(x)} (${f2(r.methods[m].vsRowcol.all.ratioOfMeans)}×)`;
   };
   const rows = (['tree', 'deck', 'gated'] as const).map((ui) => [UI_LABEL[ui], ...REGIMES.map((g) => cell(`halfnod_${ui}_${g}` as Method))]);
+  const base = taskMean(r, 'rowcol');
+  const key = gateKey(r.gate.tau.tau, 'tau');
+  rows.push([
+    `${UI_LABEL.gated}, value cards gated too (ablation, τ = ${r.gate.tau.tau.toFixed(2)})`,
+    ...REGIMES.map((g) => {
+      const x = r.gate.sweep[g]?.[key]?.mean;
+      return typeof x === 'number' && base !== null ? `${f1(x)} (${f2(base / x)}×)` : '–';
+    }),
+  ]);
   return [
     `Row-column scan: ${f1(taskMean(r, 'rowcol'))} steps per task; scan tree on page cues only: ${f1(taskMean(r, 'tree_prior'))}. ` +
       'Cells: mean steps per task (all steps, goal entry included) and, in brackets, row-column steps over method steps (ratio of means).',
@@ -407,20 +417,24 @@ function sayStats(results: V2Result[]): string {
   );
 }
 
+const RULE_LABEL: Record<ValueRule, string> = { always: 'value cards always shown', tau: 'value cards gated too (ablation)' };
+
 function tauSweep(results: V2Result[]): string {
   const taus = [...new Set(results.flatMap((r) => r.gate.taus))].sort((a, b) => a - b);
+  const rules = [...new Set(results.flatMap((r) => r.gate.rules))];
   const cols: { r: V2Result; g: Regime; label: string }[] = [];
   for (const r of results) {
     for (const g of ['fullgoal', 'saygoal_voice', 'nogoal'] as const) {
       cols.push({ r, g, label: `${r.split}, ${REGIME_LABEL[g]}${r.gate.tuned && g === 'fullgoal' ? ' (tuning)' : ''}` });
     }
   }
-  const rows = taus.map((t) => {
-    const key = t.toFixed(2);
-    const used = results.some((r) => r.gate.tau === t);
-    return [`${key}${used ? ' (used)' : ''}`, ...cols.map(({ r, g }) => f1(r.gate.sweep[g]?.[key]?.mean))];
-  });
-  return table(['τ', ...cols.map((c) => c.label)], rows);
+  const rows = rules.flatMap((rule) =>
+    taus.map((t) => {
+      const used = results.some((r) => r.gate.tau[rule] === t);
+      return [RULE_LABEL[rule], `${t.toFixed(2)}${used ? ' (used)' : ''}`, ...cols.map(({ r, g }) => f1(r.gate.sweep[g]?.[gateKey(t, rule)]?.mean))];
+    }),
+  );
+  return table(['Value cards', 'τ', ...cols.map((c) => c.label)], rows, ['l', 'l', ...cols.map(() => 'r' as const)]);
 }
 
 function gateHits(r: V2Result): string {
@@ -467,7 +481,7 @@ if (v2.length > 0) {
       .map(
         (r) =>
           `- \`v2/${r.split}.json\`: model \`${r.model}\`, code \`${r.code}\`, run ${r.createdAt}${r.taskLimit ? `, first ${r.taskLimit} tasks only` : ''}; ` +
-          `gated deck τ = ${r.config.tau.toFixed(2)} (${r.config.tauSource})`,
+          `gated deck τ = ${r.config.tau.always.toFixed(2)}, ablation τ = ${r.config.tau.tau.toFixed(2)} (${r.config.tauSource})`,
       )
       .join('\n'),
     '',
@@ -485,8 +499,9 @@ if (v2.length > 0) {
       '- **Gated deck**: the deck keeps only the cards whose blended probability is at least τ, plus every card that types or chooses an exact value; ' +
         'when no card qualifies there is no deck and the step starts in the scan tree.' +
         (tuned
-          ? ` τ = ${tuned.gate.tau.toFixed(2)} is the value in {${tuned.gate.taus.map((t) => t.toFixed(1)).join(', ')}} with the lowest mean steps per task on ${tuned.split} with the full goal; it is then frozen for the other split.`
-          : ''),
+          ? ` τ = ${tuned.gate.tau.always.toFixed(2)} is the value in {${tuned.gate.taus.map((t) => t.toFixed(1)).join(', ')}} with the lowest mean steps per task on ${tuned.split} with the full goal; it is then frozen for the other split.`
+          : '') +
+        ' An ablation gates value cards like the other cards (its τ chosen the same way).',
       '- Picked goal and full goal are as in iteration 1; the full goal is still an upper bound (the task text for free).',
     ].join('\n'),
   );

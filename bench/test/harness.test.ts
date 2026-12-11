@@ -7,7 +7,7 @@ import { keyboardCost, rowColCost, type El, type LlmRequest, type Transport } fr
 import { summarize } from '../src/aggregate';
 import { loadSteps } from '../src/data';
 import { pickGoal, parseGoals, tokenJaccard } from '../src/goals';
-import { METHODS, chooseTau, evaluateSplit, tauKey } from '../src/harness';
+import { METHODS, chooseTau, evaluateSplit, gateKey } from '../src/harness';
 import {
   buildDeck,
   candidates,
@@ -220,6 +220,8 @@ describe('gated deck', () => {
     const plain = buildDeck(cands, probs, { values: {}, macros: [] });
     expect(gateDeck(plain, probs, 0.3).map((c) => c.idx)).toEqual([0, 1]);
     expect(gateDeck(plain, probs, 0.5)).toEqual([]);
+    // Ablation: value cards gated like the rest.
+    expect(gateDeck(deck, probs, 0.35, 'tau').map((c) => c.idx)).toEqual([0]);
   });
 
   it('goes straight to the tree when no card clears tau', async () => {
@@ -245,7 +247,7 @@ describe('gated deck', () => {
 
   it('chooses the tau with the lowest mean full-goal steps, the smaller one on a tie', () => {
     const task = (xs: number[]) => ({
-      gatedSweep: { fullgoal: Object.fromEntries([0.2, 0.3, 0.4].map((t, i) => [tauKey(t), { steps: xs[i] }])) },
+      gatedSweep: { fullgoal: Object.fromEntries([0.2, 0.3, 0.4].map((t, i) => [gateKey(t), { steps: xs[i] }])) },
     });
     const tasks = [task([10, 8, 8]), task([10, 6, 6])] as unknown as Parameters<typeof chooseTau>[0];
     expect(chooseTau(tasks, [0.2, 0.3, 0.4])).toBe(0.3);
@@ -256,7 +258,7 @@ describe('short goal regimes', () => {
   it('charge the goal entry once per task and share step costs', async () => {
     const loaded = await synthetic();
     const vocab = ['search', 'red', 'dress', 'shop'];
-    const ev = await evaluateSplit(loaded, { transport: fake, mindact, trees: inlineTrees(), vocab, tau: 0.3 });
+    const ev = await evaluateSplit(loaded, { transport: fake, mindact, trees: inlineTrees(), vocab, tau: { always: 0.3, tau: 0.6 } });
     const t = ev.tasks[0];
     const say = sayGoal(TASK, vocab);
     expect(t.say.text).toBe('search red dress shop');
@@ -271,7 +273,8 @@ describe('short goal regimes', () => {
       expect(t.all[voice].steps).toBe(sum(voice) + 2);
       expect(t.reachable[voice].steps).toBe(sum(voice) + 2);
     }
-    expect(ev.gate).toMatchObject({ tau: 0.3, tuned: false });
-    expect(t.all.halfnod_gated_fullgoal.steps).toBe(t.gatedSweep.fullgoal[tauKey(0.3)].steps);
+    expect(ev.gate).toMatchObject({ tau: { always: 0.3, tau: 0.6 }, tuned: false });
+    expect(t.all.halfnod_gated_fullgoal.steps).toBe(t.gatedSweep.fullgoal[gateKey(0.3)].steps);
+    expect(t.gatedSweep.fullgoal[gateKey(0.6, 'tau')]).toBeDefined();
   });
 });

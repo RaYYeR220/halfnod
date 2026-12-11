@@ -6,7 +6,7 @@ import {
   deckMethod,
   gatedMethod,
   regimeOf,
-  tauKey,
+  gateKey,
   type CallStat,
   type Method,
   type Regime,
@@ -175,10 +175,11 @@ export interface SplitSummary {
     taskWords: Stat;
   };
   gate: {
-    tau: number;
+    tau: SplitEvaluation['gate']['tau'];
     tuned: boolean;
     taus: number[];
-    /** Mean steps per task of the gated deck at each tau (all steps, goal entry included). */
+    rules: SplitEvaluation['gate']['rules'];
+    /** Steps per task of the gated deck at each value-card rule and tau (keys from gateKey; all steps, goal entry included). */
     sweep: Record<Regime, Record<string, Stat>>;
   };
   llm: Record<Source | 'goals', CallSummary>;
@@ -309,7 +310,12 @@ export function summarize(ev: SplitEvaluation): SplitSummary {
     taskWords: stat(ev.tasks.map((t) => t.task.split(/\s+/).filter(Boolean).length)),
   };
   const sweep = Object.fromEntries(
-    REGIMES.map((r) => [r, Object.fromEntries(ev.gate.taus.map((tau) => [tauKey(tau), stat(ev.tasks.map((t) => t.gatedSweep[r][tauKey(tau)].steps))]))]),
+    REGIMES.map((r) => [
+      r,
+      Object.fromEntries(
+        ev.gate.rules.flatMap((rule) => ev.gate.taus.map((tau) => [gateKey(tau, rule), stat(ev.tasks.map((t) => t.gatedSweep[r][gateKey(tau, rule)].steps))])),
+      ),
+    ]),
   ) as SplitSummary['gate']['sweep'];
 
   const picks = ev.tasks.map((t) => t.pick);
@@ -344,7 +350,7 @@ export function summarize(ev: SplitEvaluation): SplitSummary {
       zeroJaccardTasks: ok.filter((p) => p.jaccard === 0).length,
     },
     saygoal,
-    gate: { tau: ev.gate.tau, tuned: ev.gate.tuned, taus: ev.gate.taus, sweep },
+    gate: { tau: ev.gate.tau, tuned: ev.gate.tuned, taus: ev.gate.taus, rules: ev.gate.rules, sweep },
     llm,
     usd: { total: r4(Object.values(bySource).reduce<number>((a, b) => a + (b ?? 0), 0)), bySource },
   };

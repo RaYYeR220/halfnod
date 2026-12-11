@@ -24,144 +24,276 @@ exports[`evaluateSplit on a 2-step synthetic task > produces deterministic aggre
     },
   },
   "gate": {
+    "rules": [
+      "always",
+      "tau",
+    ],
     "sweep": {
       "fullgoal": {
-        "0.20": {
+        "always:0.20": {
           "mean": 2,
           "median": 2,
           "n": 1,
         },
-        "0.30": {
+        "always:0.30": {
           "mean": 2,
           "median": 2,
           "n": 1,
         },
-        "0.40": {
+        "always:0.40": {
           "mean": 2,
           "median": 2,
           "n": 1,
         },
-        "0.50": {
+        "always:0.50": {
           "mean": 2,
           "median": 2,
           "n": 1,
         },
-        "0.60": {
+        "always:0.60": {
+          "mean": 2,
+          "median": 2,
+          "n": 1,
+        },
+        "tau:0.20": {
+          "mean": 2,
+          "median": 2,
+          "n": 1,
+        },
+        "tau:0.30": {
+          "mean": 2,
+          "median": 2,
+          "n": 1,
+        },
+        "tau:0.40": {
+          "mean": 2,
+          "median": 2,
+          "n": 1,
+        },
+        "tau:0.50": {
+          "mean": 2,
+          "median": 2,
+          "n": 1,
+        },
+        "tau:0.60": {
           "mean": 2,
           "median": 2,
           "n": 1,
         },
       },
       "nogoal": {
-        "0.20": {
+        "always:0.20": {
           "mean": 58,
           "median": 58,
           "n": 1,
         },
-        "0.30": {
+        "always:0.30": {
           "mean": 58,
           "median": 58,
           "n": 1,
         },
-        "0.40": {
+        "always:0.40": {
           "mean": 60,
           "median": 60,
           "n": 1,
         },
-        "0.50": {
+        "always:0.50": {
           "mean": 61,
           "median": 61,
           "n": 1,
         },
-        "0.60": {
+        "always:0.60": {
+          "mean": 61,
+          "median": 61,
+          "n": 1,
+        },
+        "tau:0.20": {
+          "mean": 58,
+          "median": 58,
+          "n": 1,
+        },
+        "tau:0.30": {
+          "mean": 58,
+          "median": 58,
+          "n": 1,
+        },
+        "tau:0.40": {
+          "mean": 60,
+          "median": 60,
+          "n": 1,
+        },
+        "tau:0.50": {
+          "mean": 61,
+          "median": 61,
+          "n": 1,
+        },
+        "tau:0.60": {
           "mean": 61,
           "median": 61,
           "n": 1,
         },
       },
       "pickgoal": {
-        "0.20": {
+        "always:0.20": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
-        "0.30": {
+        "always:0.30": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
-        "0.40": {
+        "always:0.40": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
-        "0.50": {
+        "always:0.50": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
-        "0.60": {
+        "always:0.60": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.20": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.30": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.40": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.50": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.60": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
       },
       "saygoal_typed": {
-        "0.20": {
+        "always:0.20": {
           "mean": 109,
           "median": 109,
           "n": 1,
         },
-        "0.30": {
+        "always:0.30": {
           "mean": 109,
           "median": 109,
           "n": 1,
         },
-        "0.40": {
+        "always:0.40": {
           "mean": 109,
           "median": 109,
           "n": 1,
         },
-        "0.50": {
+        "always:0.50": {
           "mean": 109,
           "median": 109,
           "n": 1,
         },
-        "0.60": {
+        "always:0.60": {
+          "mean": 109,
+          "median": 109,
+          "n": 1,
+        },
+        "tau:0.20": {
+          "mean": 109,
+          "median": 109,
+          "n": 1,
+        },
+        "tau:0.30": {
+          "mean": 109,
+          "median": 109,
+          "n": 1,
+        },
+        "tau:0.40": {
+          "mean": 109,
+          "median": 109,
+          "n": 1,
+        },
+        "tau:0.50": {
+          "mean": 109,
+          "median": 109,
+          "n": 1,
+        },
+        "tau:0.60": {
           "mean": 109,
           "median": 109,
           "n": 1,
         },
       },
       "saygoal_voice": {
-        "0.20": {
+        "always:0.20": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
-        "0.30": {
+        "always:0.30": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
-        "0.40": {
+        "always:0.40": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
-        "0.50": {
+        "always:0.50": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
-        "0.60": {
+        "always:0.60": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.20": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.30": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.40": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.50": {
+          "mean": 4,
+          "median": 4,
+          "n": 1,
+        },
+        "tau:0.60": {
           "mean": 4,
           "median": 4,
           "n": 1,
         },
       },
     },
-    "tau": 0.2,
+    "tau": {
+      "always": 0.2,
+      "tau": 0.2,
+    },
     "taus": [
       0.2,
       0.3,
