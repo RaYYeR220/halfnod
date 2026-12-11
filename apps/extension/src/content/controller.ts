@@ -279,13 +279,17 @@ export function createController(deps: ControllerDeps): Controller {
     lastRemoteAt = now;
     inflight = key;
     ai = 'thinking';
-    void remotePredict(body, deps.sendRank).then((ranking) => {
+    let reply: RankReply | null = null;
+    const send = async (b: RankBody): Promise<RankReply | null> => (reply = await deps.sendRank(b));
+    void remotePredict(body, send).then((ranking) => {
       inflight = null;
       if (!active) return;
+      const r = reply as RankReply | null;
       if (!ranking) {
         aiRetryAt = performance.now() + AI_RETRY_MS;
         ai = aiBlocked() ?? 'paused';
-        deps.log.log('ai', { ok: false });
+        // Why the model was not used (budget, rate, offline…) is kept; what was asked never is.
+        deps.log.log('ai', { ok: false, reason: r && !r.ok ? r.reason : r ? 'invalid' : 'silent' });
         draw();
         return;
       }
@@ -295,7 +299,7 @@ export function createController(deps: ControllerDeps): Controller {
       }
       ai = 'on';
       pending = { key, ranking };
-      deps.log.log('ai', { ok: true, ranked: ranking.order.length, macros: ranking.macros.length });
+      deps.log.log('ai', { ok: true, ranked: ranking.order.length, macros: ranking.macros.length, ...(r?.ok ? { ms: r.ms } : {}) });
       draw();
     });
   }

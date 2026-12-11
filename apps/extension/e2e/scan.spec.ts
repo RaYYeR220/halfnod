@@ -137,13 +137,26 @@ test('a page with a password field is never sent to the API', async ({ page, ser
   expect(server.requests).toHaveLength(0);
 });
 
-test('when the API refuses, scanning goes on with local predictions', async ({ page, server }) => {
+type AiEvent = { kind: string; ok?: boolean; reason?: string; ms?: number };
+const aiEvents = (worker: Parameters<typeof setSettings>[0]) =>
+  worker.evaluate(async () => (((await chrome.storage.local.get('sessionLog')).sessionLog ?? []) as AiEvent[]).filter((e) => e.kind === 'ai'));
+
+test('when the API refuses, scanning goes on with local predictions, and the log says why', async ({ page, server, worker }) => {
   server.mode = 'budget';
   await page.goto(`${server.url}/shop.html`);
   await activate(page);
   await expect.poll(() => panelText(page)).toContain('AI paused — local predictions');
   expect(server.requests.length).toBeGreaterThan(0);
   await expect.poll(() => firstLeaf(page)).not.toBeNull();
+  await expect.poll(async () => (await aiEvents(worker)).at(-1), { timeout: 10_000 }).toMatchObject({ ok: false, reason: 'budget' });
+});
+
+test('the log keeps how long each model answer took', async ({ page, server, worker }) => {
+  await page.goto(`${server.url}/shop.html`);
+  await activate(page);
+  const last = async () => (await aiEvents(worker)).at(-1);
+  await expect.poll(last, { timeout: 10_000 }).toMatchObject({ ok: true });
+  expect((await last())?.ms).toBeGreaterThanOrEqual(0);
 });
 
 test('the background toggle turns Halfnod on, and it stays on after navigating', async ({ page, server, context, worker }) => {
