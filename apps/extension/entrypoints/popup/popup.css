@@ -1,0 +1,15 @@
+.popup {
+  width: 340px;
+  padding: 18px;
+}
+
+.popup .big {
+  width: 100%;
+  min-height: 64px;
+  margin: 4px 0 12px;
+  font-size: 22px;
+}
+
+.popup fieldset {
+  margin-bottom: 12px;
+}
