@@ -3,6 +3,8 @@ import type { El, LinearWeights } from '../src/index';
 import {
   DEFAULT_WEIGHTS,
   FEATURE_NAMES,
+  GOAL_WEIGHTS,
+  NOGOAL_WEIGHTS,
   candidateStep,
   featureProbs,
   featurize,
@@ -185,8 +187,17 @@ describe('linearProbs', () => {
 
 describe('featureProbs with the default weights', () => {
   it('has weights for exactly the feature names', () => {
-    expect(DEFAULT_WEIGHTS.names).toEqual([...FEATURE_NAMES]);
-    expect(DEFAULT_WEIGHTS.w).toHaveLength(FEATURE_NAMES.length);
+    for (const weights of [DEFAULT_WEIGHTS, GOAL_WEIGHTS, NOGOAL_WEIGHTS]) {
+      expect(weights.names).toEqual([...FEATURE_NAMES]);
+      expect(weights.w).toHaveLength(FEATURE_NAMES.length);
+      expect(weights.w.every(Number.isFinite)).toBe(true);
+    }
+  });
+
+  it('fitted goal-free weights ignore the goal features', () => {
+    for (const name of ['goal_bm25', 'goal_bm25_rel', 'goal_overlap', 'goal_fresh_bm25_rel', 'input_goal_value']) {
+      expect(NOGOAL_WEIGHTS.w[FEATURE_NAMES.indexOf(name)]).toBe(0);
+    }
   });
 
   it('puts the goal-matching link first', () => {
