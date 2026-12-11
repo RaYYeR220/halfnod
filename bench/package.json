@@ -1,0 +1,19 @@
+{
+  "name": "bench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "featurize": "tsx src/featurize-cli.ts",
+    "pilot": "tsx src/pilot.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@halfnod/engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
