@@ -8,6 +8,9 @@ const FONT_WEIGHTS = [400, 700];
 
 export default defineConfig({
   imports: false,
+  vite: () => ({
+    oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+  }),
   manifest: {
     name: 'Halfnod',
     description: 'Browse any website with one switch: Halfnod predicts your next step so a single press does it.',

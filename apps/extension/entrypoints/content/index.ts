@@ -1,0 +1,99 @@
+import { browser } from 'wxt/browser';
+import { defineContentScript } from 'wxt/utils/define-content-script';
+import { createController } from '../../src/content/controller';
+import { attachInput } from '../../src/content/input';
+import { createSessionLog } from '../../src/content/session-log';
+import { EMPTY_TAB, toLocalTime, type ContentRequest, type TabState } from '../../src/shared/messages';
+import { loadSettings, toBackground, watchSettings } from '../../src/shared/store';
+
+const FONT_FAMILY = 'Halfnod Atkinson';
+const FONT_WEIGHTS = [400, 700];
+
+/** Overlay font, fetched through the background so no extension file is exposed to pages. */
+function fontLoader(doc: Document): () => void {
+  let started = false;
+  return () => {
+    if (started || typeof FontFace !== 'function' || !doc.fonts) return;
+    started = true;
+    for (const weight of FONT_WEIGHTS) {
+      void toBackground({ type: 'font', weight }).then((reply) => {
+        if (!reply) return;
+        const bytes = Uint8Array.from(atob(reply.base64), (c) => c.charCodeAt(0));
+        const face = new FontFace(FONT_FAMILY, bytes, { weight: String(weight), style: 'normal', display: 'swap' });
+        doc.fonts.add(face);
+        face.load().catch(() => doc.fonts.delete(face));
+      });
+    }
+  };
+}
+
+export default defineContentScript({
+  matches: ['<all_urls>'],
+  runAt: 'document_idle',
+  async main(ctx) {
+    let settings = await loadSettings();
+    const tab: TabState = (await toBackground({ type: 'tab-state' })) ?? { ...EMPTY_TAB };
+    let taskId = tab.task?.id;
+
+    const log = createSessionLog(
+      (events) => void toBackground({ type: 'log', events }),
+      () => ({ host: location.hostname, task: taskId }),
+    );
+
+    const ctl = createController({
+      doc: document,
+      settings,
+      tab,
+      sendRank: (body) => toBackground({ type: 'rank', body }),
+      updateTab: (patch) => {
+        if ('task' in patch) taskId = patch.task?.id;
+        void toBackground({ type: 'tab-update', patch });
+      },
+      loadFonts: fontLoader(document),
+      log,
+    });
+
+    const detachInput = attachInput(
+      window,
+      () => settings,
+      { active: () => ctl.isActive(), passThrough: (t) => ctl.passThrough(t) },
+      { press: (t) => ctl.press(t), next: (t) => ctl.next(t), back: () => ctl.back(), toggle: () => ctl.toggle() },
+    );
+
+    const unwatch = watchSettings((s) => {
+      settings = s;
+      ctl.setSettings(s);
+    });
+
+    const onMessage = (msg: ContentRequest, _sender: unknown, sendResponse: (r: unknown) => void): void => {
+      switch (msg?.type) {
+        case 'set-active':
+          if (msg.active) ctl.activate();
+          else ctl.deactivate();
+          sendResponse(ctl.status());
+          return;
+        case 'press':
+          ctl.press(toLocalTime(msg.tPress));
+          sendResponse({ ok: ctl.isActive() });
+          return;
+        case 'status':
+          sendResponse(ctl.status());
+          return;
+      }
+    };
+    browser.runtime.onMessage.addListener(onMessage);
+
+    const onHide = (): void => log.flush();
+    window.addEventListener('pagehide', onHide);
+
+    if (tab.active) ctl.activate();
+
+    ctx.onInvalidated(() => {
+      ctl.destroy();
+      detachInput();
+      unwatch();
+      browser.runtime.onMessage.removeListener(onMessage);
+      window.removeEventListener('pagehide', onHide);
+    });
+  },
+});
