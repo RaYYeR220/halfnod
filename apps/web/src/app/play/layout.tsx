@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   title: 'Halfnod playground: be the switch',
   description: 'Play a real website task with one switch, on real Mind2Web pages, then see what standard row-column scanning needs for the same task.',
   robots: { index: false, follow: false },
+  icons: { icon: [{ url: '/switch/icons/192', sizes: '192x192', type: 'image/png' }] },
 };
 
 export const viewport: Viewport = {

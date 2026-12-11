@@ -596,6 +596,12 @@ body:has(.play[data-theme='b']) {
   color: var(--pl-panel-fg-2);
 }
 
+.pl-p-count {
+  display: none;
+  margin-left: auto;
+  color: var(--pl-panel-fg);
+}
+
 .pl-p-brand {
   font-weight: 700;
   color: var(--pl-panel-fg);
@@ -1157,6 +1163,25 @@ body:has(.play[data-theme='b']) {
 
   .play.is-playing main {
     padding-bottom: 96px;
+  }
+
+  /* While playing, the page and the panel share the screen above the Press button. */
+  .pl-grid {
+    --pl-stage-h: 42vh;
+    gap: 8px;
+  }
+
+  .play.is-playing .pl-panel {
+    max-height: calc(58vh - 104px);
+    min-height: 180px;
+  }
+
+  .pl-p-count {
+    display: inline;
+  }
+
+  .pl-stage {
+    scroll-margin-top: 8px;
   }
 
   .pl-speed {

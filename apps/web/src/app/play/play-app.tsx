@@ -170,7 +170,8 @@ export function PlayApp({ index, initialTheme, initialTask }: { index: PackIndex
       setPhase('playing');
       requestAnimationFrame(() => {
         // The task bar, the page, the panel and the controls together on screen, then the switch is live.
-        document.getElementById('pl-play')?.scrollIntoView({ block: 'start', behavior: 'auto' });
+        const narrow = window.matchMedia('(max-width: 600px)').matches;
+        (narrow ? stageRef.current : document.getElementById('pl-play'))?.scrollIntoView({ block: 'start', behavior: 'auto' });
         stageRef.current?.focus({ preventScroll: true });
       });
     },
@@ -585,6 +586,7 @@ export function PlayApp({ index, initialTheme, initialTask }: { index: PackIndex
                 note={playing ? (note ?? (view?.paused ? 'Paused. Press to go on.' : null)) : null}
                 reduced={reduced}
                 auto={auto && playing}
+                counts={playing ? { steps: live.steps, presses: live.presses } : undefined}
               />
               )}
             </div>

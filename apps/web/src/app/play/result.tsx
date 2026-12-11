@@ -51,8 +51,7 @@ export const ResultCard = forwardRef<HTMLHeadingElement, ResultProps>(function R
       </h2>
       <p className="pl-result-sub">
         Measured for this task by the benchmark&apos;s perfect presser: Halfnod <b className="pl-num">{measured.halfnod}</b>, standard
-        row-column scanning <b className="pl-num">{measured.rowcol}</b>
-        {last.mode === 'halfnod' ? ` (both counts include ${last.goalSteps} steps for saying the goal once)` : ''}.
+        row-column scanning <b className="pl-num">{measured.rowcol}</b>. Halfnod counts include {task.sayGoal.voiceSteps} steps for saying the goal once.
       </p>
 
       <table className="pl-table">

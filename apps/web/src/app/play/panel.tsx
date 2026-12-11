@@ -12,6 +12,8 @@ interface PanelProps {
   note: string | null;
   reduced: boolean;
   auto: boolean;
+  /** Shown in the panel on phones, where the counters above the page are scrolled away. */
+  counts?: { steps: number; presses: number };
 }
 
 function Item({ item, litId, cls, caption }: { item: ScanItem; litId: string | null; cls: string; caption?: string }) {
@@ -76,7 +78,7 @@ function Keyboard({ view, litId }: { view: PlayView; litId: string | null }) {
 }
 
 /** The panel, as the extension draws it: status, goal, where you are, the cards, the page items, the commands. */
-export function Panel({ mode, goal, view, note, reduced, auto }: PanelProps) {
+export function Panel({ mode, goal, view, note, reduced, auto, counts }: PanelProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const items = view?.items ?? [];
   const litId = view && view.lit >= 0 ? (items[view.lit]?.id ?? null) : null;
@@ -104,6 +106,11 @@ export function Panel({ mode, goal, view, note, reduced, auto }: PanelProps) {
         <span className="pl-p-brand">Halfnod</span>
         <span>{mode === 'halfnod' ? 'Halfnod scan' : 'Row-column scan'} · 1 switch</span>
         {auto ? <span className="pl-auto">auto</span> : null}
+        {counts ? (
+          <span className="pl-p-count" aria-hidden="true">
+            Steps <b className="pl-num">{counts.steps}</b> · presses <b className="pl-num">{counts.presses}</b>
+          </span>
+        ) : null}
       </div>
       <p className={mode === 'halfnod' ? 'pl-p-goal has-goal' : 'pl-p-goal'}>
         {mode === 'halfnod' ? (
