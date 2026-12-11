@@ -12,3 +12,20 @@ export { inFilter, candidateStep, INTERACTIVE_TAGS, INTERACTIVE_ROLES } from './
 export const DEFAULT_WEIGHTS: LinearWeights = defaultWeights;
 export const GOAL_WEIGHTS: LinearWeights = goalWeights;
 export const NOGOAL_WEIGHTS: LinearWeights = nogoalWeights;
+export {
+  buildPrompt,
+  parseRanking,
+  blendProbs,
+  llmRank,
+  llmCandidates,
+  LLM_TOP_K,
+  BLEND_WITH_GOAL,
+  BLEND_WITHOUT_GOAL,
+  type LlmRequest,
+  type Transport,
+  type LlmStatus,
+  type LlmRanking,
+  type LlmResult,
+  type Macro,
+  type MacroAction,
+} from './llm';

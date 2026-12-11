@@ -229,11 +229,11 @@ def main(argv=None) -> int:
                 "b": 0,
                 "fit": {"train": args.train, "l2": l2, "steps": res["train_steps"], "mode": mode},
             }
-            (RANK_DIR / f"weights.{mode}.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+            (RANK_DIR / f"weights.{mode}.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     if not args.dry_run:
         RESULTS.mkdir(parents=True, exist_ok=True)
-        (RESULTS / "ranker.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        (RESULTS / "ranker.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 
