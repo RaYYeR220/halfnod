@@ -64,6 +64,7 @@ describe('PlaySession', () => {
     clock.t += LOOPS_BEFORE_PAUSE * n * I + 10;
     s.tick();
     expect(s.paused).toBe(true);
+    expect(s.pausedByUser).toBe(false);
     expect(s.counts.steps - before).toBe(LOOPS_BEFORE_PAUSE * n);
     expect(s.events.at(-1)?.kind).toBe('paused');
     expect(s.press(clock.t)).toEqual({ kind: 'resumed' });
@@ -75,12 +76,14 @@ describe('PlaySession', () => {
     const { s, clock } = session();
     clock.t += 2.5 * I;
     s.togglePause();
+    expect(s.pausedByUser).toBe(true);
     const at = s.counts.steps;
     clock.t += 20 * I;
     s.tick();
     expect(s.liveSteps()).toBe(at);
     s.togglePause();
     expect(s.paused).toBe(false);
+    expect(s.pausedByUser).toBe(false);
     expect(s.counts.presses).toBe(0);
   });
 

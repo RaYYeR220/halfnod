@@ -165,6 +165,7 @@ export class PlaySession {
   private buffer = '';
   private vocab: string[];
   private pausedSince: number | null = null;
+  private byUser = false;
   private seq = 0;
   readonly counts: Counts;
   readonly events: PlayEvent[] = [];
@@ -374,6 +375,7 @@ export class PlaySession {
     if (this.scanner.state().paused) {
       this.scanner.press(t);
       this.pausedSince = null;
+      this.byUser = false;
       this.startRun();
       this.emit('resumed', 'Scanning.');
       return { kind: 'resumed' };
@@ -397,6 +399,7 @@ export class PlaySession {
     this.closeAt(this.now());
     const r = this.scanner.back();
     this.pausedSince = null;
+    this.byUser = false;
     this.startRun();
     if (r === 'undo' && this.flow.kind !== 'main') this.toMain();
   }
@@ -409,6 +412,7 @@ export class PlaySession {
     if (this.scanner.state().paused) {
       this.scanner.press(t);
       this.pausedSince = null;
+      this.byUser = false;
       this.startRun();
       this.emit('resumed', 'Scanning.');
       return;
@@ -416,7 +420,13 @@ export class PlaySession {
     this.closeAt(t);
     this.scanner.pause();
     this.pausedSince = t;
+    this.byUser = true;
     this.emit('paused', 'Paused. Press to go on.');
+  }
+
+  /** Paused by the person (Pause button or the Pause command), not by the scan running out of loops. */
+  get pausedByUser(): boolean {
+    return this.paused && this.byUser;
   }
 
   get paused(): boolean {
@@ -471,6 +481,7 @@ export class PlaySession {
     if (item.id === CMD.pause) {
       this.closeAt(this.now());
       this.scanner.pause();
+      this.byUser = true;
       this.pausedSince = this.now();
       this.emit('paused', 'Paused. Press to go on.');
       return 'command';
