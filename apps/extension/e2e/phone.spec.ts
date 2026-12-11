@@ -1,5 +1,6 @@
 import { chromium, type Browser, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import { WEBRTC_ARGS, activate, expect, panelText, setSettings, test, waitForCard, waitForLit } from './harness';
+import type {} from './phone-harness';
 
 /**
  * The phone switch end to end: the unpacked extension pairs through its options page, a second browser
@@ -11,11 +12,6 @@ const INTERVAL_MS = 250;
 const DELAY_MS = 300;
 const CARD = /^Click "Add to cart"$/;
 
-declare global {
-  interface Window {
-    phone: { status: { state: string } | null; press(delayMs?: number): number; pause(): void; resume(): void };
-  }
-}
 
 interface PhoneLinkStatus {
   state: string;

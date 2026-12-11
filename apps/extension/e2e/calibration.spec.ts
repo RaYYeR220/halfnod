@@ -1,13 +1,9 @@
 import { chromium, type Browser } from '@playwright/test';
 import { WEBRTC_ARGS, expect, setSettings, test } from './harness';
+import type {} from './phone-harness';
 
 /** The timing check on the options page, answered alternately with Space and with the phone switch. */
 
-declare global {
-  interface Window {
-    phone: { status: { state: string } | null; press(delayMs?: number): number };
-  }
-}
 
 let phoneBrowser: Browser;
 

@@ -4,14 +4,16 @@ import { createRemote, roomFromHash, type RemoteStatus } from 'web/rtc';
  * Test stand-in for the /switch page: the same link code, driven from the test. press(delayMs) stamps
  * the press now and sends it later, as a slow network would deliver it.
  */
+export interface PhoneHandle {
+  status: RemoteStatus | null;
+  press(delayMs?: number): number;
+  pause(): void;
+  resume(): void;
+}
+
 declare global {
   interface Window {
-    phone: {
-      status: RemoteStatus | null;
-      press(delayMs?: number): number;
-      pause(): void;
-      resume(): void;
-    };
+    phone: PhoneHandle;
   }
 }
 
