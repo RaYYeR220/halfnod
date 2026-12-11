@@ -117,6 +117,11 @@ describe('harvest', () => {
     expect(harvest(document).els.map((el) => el.text)).toEqual(['Search', 'Dune: Part Two', 'Dune']);
   });
 
+  it('names an unlabelled list by its first option, never by the one picked', () => {
+    document.body.innerHTML = `<select name="hd"><option>Next 24 hours</option><option selected>13 December 2026</option></select>`;
+    expect(harvest(document).els[0].text).toBe('Next 24 hours');
+  });
+
   it('names a link by what it shows, not by its tooltip', () => {
     document.body.innerHTML = `
       <a href="/hourly" title="Hour-by-hour weather for the coming week">Weather Hourly</a>

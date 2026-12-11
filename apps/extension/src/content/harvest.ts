@@ -220,7 +220,10 @@ function names(el: Element): Names {
   // A title is a tooltip: it names the element only when nothing on show does.
   const label = by || aria || form || alt || (content ? '' : title) || undefined;
 
-  const text = by || aria || form || content || alt || title || placeholder || '';
+  // An unlabelled list is named by its first option ("Next 24 hours", "Choose a country"): page text,
+  // never what the person picked.
+  const firstOption = tag === 'select' ? collapse((el as HTMLSelectElement).options?.[0]?.text) : '';
+  const text = by || aria || form || content || alt || title || placeholder || firstOption || '';
   return { text: clip(text), label: label ? clip(label) : undefined, placeholder: placeholder ? clip(placeholder) : undefined };
 }
 
