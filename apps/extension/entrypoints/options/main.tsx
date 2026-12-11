@@ -6,6 +6,8 @@ import './options.css';
 import { exportDocument, exportFileName, LOG_KEY } from '../../src/shared/log';
 import { DEFAULT_API_BASE, DEFAULT_SETTINGS, INTERVAL_RANGE, normalizeApiBase, type Profile, type Settings } from '../../src/shared/settings';
 import { loadSettings, readLog, saveSettings, toBackground } from '../../src/shared/store';
+import { CalibrationCheck } from '../../src/pages/calibration-check';
+import { PhonePanel } from '../../src/pages/phone-panel';
 
 function codesText(codes: string[]): string {
   return codes.join(', ');
@@ -174,6 +176,17 @@ function Options() {
           <span>Pause after this many full rounds without a press (0 = never)</span>
           <input type="number" min={0} max={20} value={s.loopsBeforePause} onChange={(e) => update({ loopsBeforePause: Number(e.currentTarget.value) })} />
         </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Timing check</legend>
+        <CalibrationCheck settings={s} onSaved={setS} />
+      </fieldset>
+
+      <fieldset id="phone">
+        <legend>Phone switch</legend>
+        <p class="muted">Use your phone as a big wireless switch. Presses count from the moment you tap, so a slow network does not pick the wrong item.</p>
+        <PhonePanel />
       </fieldset>
 
       <fieldset>

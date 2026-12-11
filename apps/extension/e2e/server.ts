@@ -3,8 +3,38 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import * as signal from '../../web/src/app/api/signal/route';
 
-const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const FIXTURES = path.join(HERE, 'fixtures');
+
+/** The phone stand-in page's script: the site's link code, bundled for the browser. */
+let phoneJs: Promise<string> | null = null;
+function phoneScript(): Promise<string> {
+  phoneJs ??= build({
+    entryPoints: [path.join(HERE, 'phone-harness.ts')],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'browser',
+    target: 'chrome120',
+    logLevel: 'silent',
+  }).then((r) => r.outputFiles[0].text);
+  return phoneJs;
+}
+
+/** Runs the site's real /api/signal handlers (with their in-memory store) behind node:http. */
+async function signalRoute(req: IncomingMessage, url: URL): Promise<Response> {
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
+  const init: RequestInit = { method: req.method, headers };
+  if (req.method === 'POST') init.body = await body(req);
+  const request = new Request(url, init);
+  if (req.method === 'POST') return signal.POST(request);
+  if (req.method === 'OPTIONS') return signal.OPTIONS(request);
+  return signal.GET(request);
+}
 
 export type RankMode = 'ok' | 'budget';
 
@@ -40,11 +70,20 @@ function body(req: IncomingMessage): Promise<string> {
   });
 }
 
-/** Serves e2e/fixtures and a stand-in for POST /api/rank. */
+/** Serves e2e/fixtures, a stand-in for POST /api/rank, the real /api/signal and the phone stand-in. */
 export async function startServer(): Promise<MockServer> {
   const state: Omit<MockServer, 'url' | 'close'> = { requests: [], mode: 'ok', favour: /add to cart/i };
   const server: Server = createServer(async (req, res) => {
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    if (url.pathname === '/api/signal') {
+      const r = await signalRoute(req, url);
+      res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === '/phone.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' }).end(await phoneScript());
+      return;
+    }
     if (req.method === 'POST' && url.pathname === '/api/rank') {
       const parsed = JSON.parse(await body(req)) as RankRequest;
       state.requests.push(parsed);

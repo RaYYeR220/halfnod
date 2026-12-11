@@ -6,6 +6,7 @@ import './popup.css';
 import type { ContentStatus } from '../../src/shared/messages';
 import { DEFAULT_SETTINGS, type Settings } from '../../src/shared/settings';
 import { loadSettings, saveSettings, toBackground, toTab } from '../../src/shared/store';
+import { PhonePanel } from '../../src/pages/phone-panel';
 
 function Popup() {
   const [tabId, setTabId] = useState<number | null>(null);
@@ -70,6 +71,11 @@ function Popup() {
           <input type="radio" name="switches" checked={settings.switches === 2} onChange={() => update({ switches: 2 })} />
           Two switches (Tab moves, Space selects)
         </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Phone switch</legend>
+        <PhonePanel />
       </fieldset>
 
       <button type="button" onClick={() => browser.runtime.openOptionsPage()}>

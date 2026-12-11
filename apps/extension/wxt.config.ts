@@ -14,7 +14,7 @@ export default defineConfig({
   manifest: {
     name: 'Halfnod',
     description: 'Browse any website with one switch: Halfnod predicts your next step so a single press does it.',
-    permissions: ['storage'],
+    permissions: ['storage', 'offscreen'],
     host_permissions: ['https://halfnod.vercel.app/*', 'http://localhost/*', 'http://127.0.0.1/*'],
     optional_host_permissions: ['https://*/*', 'http://*/*'],
     commands: {

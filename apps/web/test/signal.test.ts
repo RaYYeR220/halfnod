@@ -113,6 +113,16 @@ describe('/api/signal', () => {
     expect(await inbox(ROOM, 'phone')).toHaveLength(25);
   });
 
+  it('lets a full room expire even while a client keeps knocking', async () => {
+    for (let i = 1; i <= 50; i++) await post({ room: ROOM, from: 'ext', msg: i });
+    for (let s = 0; s < 5; s++) {
+      clock += 100_000;
+      expect((await post({ room: ROOM, from: 'phone', msg: 'hello' })).status).toBe(429);
+    }
+    clock += 101_000;
+    expect(await (await post({ room: ROOM, from: 'phone', msg: 'hello' })).json()).toEqual({ ok: true, n: 1 });
+  });
+
   it('forgets a room 600 s after its last message', async () => {
     await post({ room: ROOM, from: 'ext', msg: 'offer' });
     clock += 599_000;

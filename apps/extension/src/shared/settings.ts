@@ -30,6 +30,19 @@ export interface Settings {
   frames: boolean;
   /** Offered as value chips in matching fields; never leaves the browser. */
   profile: Profile;
+  /** Pairing room of the phone switch (128-bit base32), kept so the phone reconnects without pairing again. */
+  phoneRoom: string | null;
+  /** The last timing check, if any. */
+  calibration: CalibrationRecord | null;
+}
+
+export interface CalibrationRecord {
+  /** Epoch ms. */
+  at: number;
+  trials: number;
+  hits: number;
+  p90Ms: number;
+  recommendedMs: number;
 }
 
 export const SETTINGS_KEY = 'settings';
@@ -56,7 +69,11 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   ai: true,
   frames: false,
   profile: { name: '', email: '', phone: '', address: '' },
+  phoneRoom: null,
+  calibration: null,
 }) as Settings;
+
+const PHONE_ROOM = /^[a-z2-7]{26}$/;
 
 function num(v: unknown, [lo, hi]: readonly [number, number], fallback: number): number {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
@@ -118,7 +135,17 @@ export function normalizeSettings(raw: unknown): Settings {
     ai: r.ai !== false,
     frames: r.frames === true,
     profile: { name: str(p.name), email: str(p.email), phone: str(p.phone), address: str(p.address, 300) },
+    phoneRoom: typeof r.phoneRoom === 'string' && PHONE_ROOM.test(r.phoneRoom) ? r.phoneRoom : null,
+    calibration: calibrationRecord(r.calibration),
   };
+}
+
+function calibrationRecord(v: unknown): CalibrationRecord | null {
+  if (!v || typeof v !== 'object') return null;
+  const c = v as Record<string, unknown>;
+  const fin = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+  if (!fin(c.at) || !fin(c.trials) || !fin(c.hits) || !fin(c.p90Ms) || !fin(c.recommendedMs)) return null;
+  return { at: c.at, trials: c.trials, hits: c.hits, p90Ms: c.p90Ms, recommendedMs: c.recommendedMs };
 }
 
 /** True when host is an excluded host or one of its subdomains. */

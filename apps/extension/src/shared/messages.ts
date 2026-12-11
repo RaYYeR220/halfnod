@@ -1,5 +1,6 @@
 import type { El, LlmRanking, Mode } from '@halfnod/engine';
 import type { LogEvent } from './log';
+import type { PhoneLink, PhoneStatus } from './phone';
 
 /** Body of POST {apiBase}/api/rank. */
 export interface RankBody {
@@ -34,8 +35,15 @@ export type BgRequest =
   | { type: 'tab-update'; patch: Partial<TabState> }
   | { type: 'toggle'; tabId?: number }
   /** A switch press from outside the page (phone switch); tPress is epoch ms (timeOrigin + now). */
-  | { type: 'press'; tPress: number }
-  | { type: 'font'; weight: number };
+  | { type: 'press'; tPress: number; src?: PressSource; lagMs?: number }
+  | { type: 'font'; weight: number }
+  /** Popup/options: start (or show) the phone pairing; makes a room the first time. */
+  | { type: 'phone-pair' }
+  | { type: 'phone-unpair' }
+  /** Offscreen document: what to run (null = no phone paired). */
+  | { type: 'phone-config' }
+  /** Offscreen document: the link changed. */
+  | { type: 'phone-status'; status: PhoneStatus };
 
 export interface BgReplies {
   rank: RankReply;
@@ -45,9 +53,15 @@ export interface BgReplies {
   'tab-state': TabState;
   'tab-update': TabState;
   toggle: { active: boolean } | null;
-  press: { delivered: boolean };
+  press: { delivered: boolean; activated?: boolean };
   font: { base64: string } | null;
+  'phone-pair': { room: string; url: string };
+  'phone-unpair': { ok: true };
+  'phone-config': { room: string; base: string } | null;
+  'phone-status': { ok: true };
 }
+
+export type PressSource = 'phone';
 
 export type AiState = 'on' | 'thinking' | 'paused' | 'private' | 'excluded' | 'off';
 
@@ -64,13 +78,16 @@ export interface ContentStatus {
 export type ContentRequest =
   | { type: 'set-active'; active: boolean }
   /** tPress is epoch ms (performance.timeOrigin + performance.now() where the press happened). */
-  | { type: 'press'; tPress: number }
-  | { type: 'status' };
+  | { type: 'press'; tPress: number; src?: PressSource; lagMs?: number }
+  | { type: 'status' }
+  /** The phone switch connected, dropped, or was unpaired. */
+  | { type: 'phone'; link: PhoneLink };
 
 export interface ContentReplies {
   'set-active': ContentStatus;
   press: { ok: boolean };
   status: ContentStatus;
+  phone: { ok: true };
 }
 
 export const PRESS_MESSAGE = 'press' as const;
