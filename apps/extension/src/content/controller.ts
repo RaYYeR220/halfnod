@@ -77,6 +77,8 @@ export interface Controller {
   back(): void;
   /** Should this key event reach the page even though Halfnod is on? */
   passThrough(target: EventTarget | null): boolean;
+  /** Id of the element Halfnod read for this page node in its latest reading of the page, or null. */
+  elementId(node: Element): string | null;
   setSettings(s: Settings): void;
   status(): ContentStatus;
   destroy(): void;
@@ -1155,6 +1157,11 @@ export function createController(deps: ControllerDeps): Controller {
 
     passThrough(target) {
       return userPaused && isEditableTarget(target);
+    },
+
+    elementId(node) {
+      for (const [id, n] of h.nodes) if (n === node) return id;
+      return null;
     },
 
     setSettings(s) {

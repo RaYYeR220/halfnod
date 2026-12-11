@@ -57,12 +57,30 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls: s
   return node;
 }
 
+/** The e2e build describes what each item holds, so tests can press the item that leads to an element. */
+const DESCRIBE = import.meta.env.MODE === 'e2e';
+
+function leavesOf(item: ScanItem, out: ScanItem[] = []): ScanItem[] {
+  if (item.children && item.children.length > 0) for (const c of item.children) leavesOf(c, out);
+  else out.push(item);
+  return out;
+}
+
+function describe(node: HTMLElement, item: ScanItem): void {
+  const leaves = leavesOf(item);
+  node.dataset.leafIds = leaves.map((l) => l.elId ?? '').join(' ');
+  node.dataset.leafLabels = JSON.stringify(leaves.map((l) => l.label));
+  const steps = (item.payload as { steps?: unknown } | undefined)?.steps;
+  if (Array.isArray(steps)) node.dataset.steps = JSON.stringify(steps);
+}
+
 function itemNode(doc: Document, item: ScanItem, i: number, cls: string): HTMLElement {
   const node = el(doc, 'div', `hn-item ${cls}`);
   node.dataset.i = String(i);
   node.dataset.id = item.id;
   node.dataset.kind = item.kind;
   node.dataset.label = item.label;
+  if (DESCRIBE) describe(node, item);
   if (item.kind === 'deck') node.append(el(doc, 'span', 'hn-num', `Card ${i + 1}`));
   if (item.kind === 'value') node.append(el(doc, 'span', 'hn-num', 'Suggested'));
   const label = el(doc, 'span', 'hn-label', item.label);

@@ -102,6 +102,22 @@ export default defineContentScript({
     const onHide = (): void => log.flush();
     window.addEventListener('pagehide', onHide);
 
+    // e2e build only: a test asks which element Halfnod read for a page node by dispatching
+    // `halfnod-probe` on it, and finds the answer (the element id, or nothing) on the overlay host.
+    const onProbe = (e: Event): void => {
+      const node = e.composedPath()[0];
+      let id: string | null = null;
+      if (node instanceof Element) {
+        for (let cur: Element | null = node; cur && !id; cur = cur.parentElement) id = ctl.elementId(cur);
+        for (const inner of id ? [] : Array.from(node.querySelectorAll('*'))) {
+          id = ctl.elementId(inner);
+          if (id) break;
+        }
+      }
+      document.querySelector('halfnod-overlay')?.setAttribute('data-probe', id ?? '');
+    };
+    if (import.meta.env.MODE === 'e2e') document.addEventListener('halfnod-probe', onProbe, true);
+
     if (tab.active) ctl.activate();
 
     ctx.onInvalidated(() => {
@@ -110,6 +126,7 @@ export default defineContentScript({
       unwatch();
       browser.runtime.onMessage.removeListener(onMessage);
       window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('halfnod-probe', onProbe, true);
     });
   },
 });
