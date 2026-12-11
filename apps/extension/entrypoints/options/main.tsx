@@ -5,7 +5,7 @@ import '../../src/pages/page.css';
 import './options.css';
 import { exportDocument, exportFileName, LOG_KEY } from '../../src/shared/log';
 import { DEFAULT_API_BASE, DEFAULT_SETTINGS, INTERVAL_RANGE, normalizeApiBase, type Profile, type Settings } from '../../src/shared/settings';
-import { clearLog, loadSettings, readLog, saveSettings } from '../../src/shared/store';
+import { loadSettings, readLog, saveSettings, toBackground } from '../../src/shared/store';
 
 function codesText(codes: string[]): string {
   return codes.join(', ');
@@ -59,6 +59,11 @@ function Options() {
   const [confirmClear, setConfirmClear] = useState(false);
 
   const refreshLog = async () => setLogCount((await readLog()).length);
+  /** The newest events may still sit in the background worker; ask it to write them first. */
+  const freshLog = async () => {
+    await toBackground({ type: 'log-flush' });
+    return readLog();
+  };
 
   useEffect(() => {
     void (async () => {
@@ -66,7 +71,7 @@ function Options() {
       setS(loaded);
       setApi(loaded.apiBase);
       setExclusions(loaded.exclusions.join('\n'));
-      await refreshLog();
+      setLogCount((await freshLog()).length);
     })();
     const onChange = (changes: Record<string, unknown>, area: string) => {
       if (area === 'local' && LOG_KEY in changes) void refreshLog();
@@ -96,7 +101,7 @@ function Options() {
   };
 
   const exportLog = async () => {
-    const doc = exportDocument(await readLog());
+    const doc = exportDocument(await freshLog());
     const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -110,7 +115,7 @@ function Options() {
       setConfirmClear(true);
       return;
     }
-    await clearLog();
+    await toBackground({ type: 'log-clear' });
     setConfirmClear(false);
     await refreshLog();
   };

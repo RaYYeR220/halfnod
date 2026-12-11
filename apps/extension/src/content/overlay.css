@@ -338,9 +338,10 @@
 
 .hn-key .hn-now {
   position: absolute;
-  top: -12px;
-  right: -8px;
-  font-size: 14px;
+  bottom: 100%;
+  left: 50%;
+  transform: translate(-50%, -2px);
+  z-index: 1;
 }
 
 .hn-kb-row.is-lit {

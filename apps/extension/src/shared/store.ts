@@ -22,14 +22,11 @@ export function watchSettings(cb: (s: Settings) => void): () => void {
   return () => browser.storage.onChanged.removeListener(listener);
 }
 
+/** The stored session log as written so far (the background may hold a second of newer events). */
 export async function readLog(): Promise<LogEvent[]> {
   const got = await browser.storage.local.get(LOG_KEY);
   const log = got[LOG_KEY];
   return Array.isArray(log) ? (log as LogEvent[]) : [];
-}
-
-export async function clearLog(): Promise<void> {
-  await browser.storage.local.remove(LOG_KEY);
 }
 
 /** Sends a message to the background worker; null when it is unreachable. */

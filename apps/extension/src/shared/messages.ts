@@ -27,6 +27,9 @@ export const EMPTY_TAB: TabState = Object.freeze({ active: false, goal: null, pr
 export type BgRequest =
   | { type: 'rank'; body: RankBody }
   | { type: 'log'; events: LogEvent[] }
+  /** Writes buffered log events to storage now (before an export). */
+  | { type: 'log-flush' }
+  | { type: 'log-clear' }
   | { type: 'tab-state' }
   | { type: 'tab-update'; patch: Partial<TabState> }
   | { type: 'toggle'; tabId?: number }
@@ -37,6 +40,8 @@ export type BgRequest =
 export interface BgReplies {
   rank: RankReply;
   log: { ok: true };
+  'log-flush': { ok: true };
+  'log-clear': { ok: true };
   'tab-state': TabState;
   'tab-update': TabState;
   toggle: { active: boolean } | null;

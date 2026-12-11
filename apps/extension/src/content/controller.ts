@@ -155,6 +155,8 @@ export function createController(deps: ControllerDeps): Controller {
    * a slow frame after a load would otherwise eat most of the first item's highlight time.
    */
   let restartOnFrame: ScanItem[] | null = null;
+  /** The last such restart: presses between the load and the restart saw the same first item. */
+  let retimed: { from: number; to: number } | null = null;
   let lastAction: { node: Element; before: string | null; op: Op; url: string } | null = null;
 
   let overlay: Overlay | null = null;
@@ -283,6 +285,7 @@ export function createController(deps: ControllerDeps): Controller {
     root = items;
     scanner.load(items);
     restartOnFrame = items;
+    retimed = null;
     shown = null;
   }
 
@@ -807,7 +810,10 @@ export function createController(deps: ControllerDeps): Controller {
     if (!active) return;
     if (restartOnFrame) {
       const st0 = scanner.state();
-      if (restartOnFrame === root && st0.level === root && st0.path.length === 0) scanner.load(root);
+      if (restartOnFrame === root && st0.level === root && st0.path.length === 0) {
+        scanner.load(root);
+        retimed = { from: st0.startedAt, to: scanner.state().startedAt };
+      }
       restartOnFrame = null;
       shown = null;
     }
@@ -819,7 +825,7 @@ export function createController(deps: ControllerDeps): Controller {
     let st = scanner.tick(now);
     const changed = !shown || st.level !== shown.level || st.index !== shown.index || st.paused !== shown.paused;
     if (changed && shown && st.level === shown.level && st.index !== shown.index && !st.paused) {
-      deps.log.log('step', { index: st.index, label: loggable(st.level[st.index]) });
+      deps.log.log('step', { index: st.index, label: loggable(st.level[st.index]), ...(settings.switches === 2 ? { manual: true } : {}) });
     }
     // New predictions and page changes land only when a scan cycle starts over, never mid-cycle.
     const wrapped = changed && shown !== null && st.level === shown.level && st.index === 0 && shown.index > 0;
@@ -926,6 +932,7 @@ export function createController(deps: ControllerDeps): Controller {
         deps.log.log('press', { t, ignored: 'busy' });
         return;
       }
+      if (retimed && t >= retimed.from && t < retimed.to) t = retimed.to;
       const before = scanner.tick(performance.now());
       const at = scanner.historyAt(t);
       const res = scanner.press(t);
@@ -957,9 +964,7 @@ export function createController(deps: ControllerDeps): Controller {
       restartOnFrame = null;
       s.next();
       userPaused = false;
-      const st = s.state();
-      deps.log.log('step', { index: st.index, label: loggable(st.level[st.index]), manual: true });
-      shown = null;
+      // The frame loop notices the move (and a wrap to the first item) and logs the step.
       draw();
     },
 

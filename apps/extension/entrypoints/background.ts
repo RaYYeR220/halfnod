@@ -42,17 +42,44 @@ async function rank(body: RankBody, senderUrl: string | undefined): Promise<Rank
   return ranking ? { ok: true, ranking, ms: Math.round(performance.now() - t0) } : { ok: false, reason: 'error' };
 }
 
-/** The log is kept in memory while the worker lives and written back at most once a second. */
+/**
+ * The log is kept in memory while the worker lives and written back at most once a second. All log
+ * operations go through one queue so appends, flushes and clears never interleave.
+ */
 let logCache: LogEvent[] | null = null;
 let logTimer: ReturnType<typeof setTimeout> | undefined;
+let logQueue: Promise<unknown> = Promise.resolve();
 
-async function appendLog(events: LogEvent[]): Promise<void> {
-  logCache ??= await readLog();
-  logCache = appendEvents(logCache, events);
+function queued<T>(job: () => Promise<T>): Promise<T> {
+  const next = logQueue.then(job, job);
+  logQueue = next.catch(() => undefined);
+  return next;
+}
+
+async function writeLog(): Promise<void> {
   clearTimeout(logTimer);
-  logTimer = setTimeout(() => {
-    void browser.storage.local.set({ [LOG_KEY]: logCache });
-  }, LOG_WRITE_MS);
+  logTimer = undefined;
+  if (logCache) await browser.storage.local.set({ [LOG_KEY]: logCache });
+}
+
+function appendLog(events: LogEvent[]): Promise<void> {
+  return queued(async () => {
+    logCache ??= await readLog();
+    logCache = appendEvents(logCache, events);
+    clearTimeout(logTimer);
+    logTimer = setTimeout(() => void queued(writeLog), LOG_WRITE_MS);
+  });
+}
+
+const flushLog = (): Promise<void> => queued(writeLog);
+
+function clearLog(): Promise<void> {
+  return queued(async () => {
+    clearTimeout(logTimer);
+    logTimer = undefined;
+    logCache = [];
+    await browser.storage.local.remove(LOG_KEY);
+  });
 }
 
 const tabKey = (id: number) => `tab:${id}`;
@@ -103,6 +130,12 @@ async function handle(msg: BgRequest, tabId: number | undefined, url: string | u
       return rank(msg.body, url);
     case 'log':
       await appendLog(msg.events);
+      return { ok: true };
+    case 'log-flush':
+      await flushLog();
+      return { ok: true };
+    case 'log-clear':
+      await clearLog();
       return { ok: true };
     case 'tab-state':
       return tabState(tabId);

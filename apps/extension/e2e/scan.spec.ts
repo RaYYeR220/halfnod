@@ -1,4 +1,5 @@
-import { TEST_INTERVAL_MS, activate, expect, panelText, pressWhenLit, setSettings, test, waitForCard, waitForLit } from './harness';
+import { readFile } from 'node:fs/promises';
+import { TEST_INTERVAL_MS, activate, expect, litText, panelText, pressWhenLit, setSettings, test, waitForCard, waitForLit } from './harness';
 
 test.beforeEach(async ({ worker, server }) => {
   await setSettings(worker, { intervalMs: TEST_INTERVAL_MS, loopsBeforePause: 0, apiBase: server.url, mode: 'halfnod', switches: 1 });
@@ -110,4 +111,53 @@ test('a press message from the extension selects what is lit at the press time',
   );
   expect(reply).toEqual({ ok: true });
   await expect(page.locator('#cart')).toHaveText('Cart (1)');
+});
+
+test('two switches: Tab moves the highlight, Space selects', async ({ page, server, worker }) => {
+  await setSettings(worker, { switches: 2 });
+  await page.goto(`${server.url}/shop.html`);
+  await activate(page);
+  // Model refinements land when the scan wraps around, so keep moving until the card shows up.
+  for (let i = 0; i < 40 && (await litText(page)) !== 'Click "Add to cart"'; i++) {
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(40);
+  }
+  expect(await litText(page)).toBe('Click "Add to cart"');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#cart')).toHaveText('Cart (1)');
+});
+
+test('the options page changes settings and exports the session log', async ({ page, server, context, worker }) => {
+  await page.goto(`${server.url}/shop.html`);
+  await activate(page);
+  await pressWhenLit(page, /^Click "Add to cart"$/);
+  await expect(page.locator('#cart')).toHaveText('Cart (1)');
+  await page.keyboard.press('Alt+Shift+KeyH');
+  await expect.poll(() => page.evaluate(() => Boolean(document.querySelector('halfnod-overlay')))).toBe(false);
+
+  const extensionId = new URL(worker.url()).host;
+  const options = await context.newPage();
+  const errors: string[] = [];
+  options.on('pageerror', (e) => errors.push(e.message));
+  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.getByLabel('Row-column: the standard scan, for comparison').check();
+  await expect
+    .poll(() => worker.evaluate(async () => ((await chrome.storage.local.get('settings')).settings as { mode?: string } | undefined)?.mode))
+    .toBe('rowcol');
+
+  await expect(options.getByText(/\d+ events recorded/)).not.toHaveText(/^0 events/);
+  const download = options.waitForEvent('download');
+  await options.getByRole('button', { name: 'Export as JSON' }).click();
+  const file = await (await download).path();
+  const exported = JSON.parse(await readFile(file, 'utf8')) as { format: string; events: { kind: string; label?: string }[] };
+  expect(exported.format).toBe('halfnod-session/1');
+  const kinds = new Set(exported.events.map((e) => e.kind));
+  for (const k of ['activate', 'press', 'select', 'action', 'deactivate']) expect(kinds).toContain(k);
+  expect(exported.events.find((e) => e.kind === 'select')?.label).toBe('Click "Add to cart"');
+
+  const popup = await context.newPage();
+  popup.on('pageerror', (e) => errors.push(e.message));
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(popup.getByRole('heading', { name: 'Halfnod' })).toBeVisible();
+  expect(errors).toEqual([]);
 });

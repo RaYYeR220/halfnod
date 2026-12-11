@@ -14,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const EXTENSION_DIR = path.resolve(here, '../.output/chrome-mv3-e2e');
 
 /** Fast scanning keeps the suite short; presses are synced to the highlight, so it stays deterministic. */
-export const TEST_INTERVAL_MS = 150;
+export const TEST_INTERVAL_MS = 300;
 
 interface Fixtures {
   server: MockServer;
