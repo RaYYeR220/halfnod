@@ -5,6 +5,8 @@ import { defineConfig } from 'wxt';
 const require = createRequire(import.meta.url);
 const fontDir = path.join(path.dirname(require.resolve('@fontsource/atkinson-hyperlegible-next/package.json')), 'files');
 const FONT_WEIGHTS = [400, 700];
+/** public/icon: the half-filled circle. */
+const ICONS = Object.fromEntries([16, 32, 48, 128].map((px) => [px, `icon/${px}.png`]));
 
 export default defineConfig({
   imports: false,
@@ -14,6 +16,8 @@ export default defineConfig({
   manifest: {
     name: 'Halfnod',
     description: 'Browse any website with one switch: Halfnod predicts your next step so a single press does it.',
+    icons: ICONS,
+    action: { default_icon: ICONS },
     permissions: ['storage', 'offscreen'],
     host_permissions: ['https://halfnod.vercel.app/*', 'http://localhost/*', 'http://127.0.0.1/*'],
     optional_host_permissions: ['https://*/*', 'http://*/*'],
