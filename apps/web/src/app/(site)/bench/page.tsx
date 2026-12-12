@@ -218,7 +218,12 @@ export default function BenchPage() {
           </Scroll>
           <p className="fine">
             An error model, not people: each press is mistimed with that probability, and each mistake costs {b.noise.undoSteps} steps to undo and
-            another try.
+            another try. For scale: when six people with cerebral palsy picked letters with one switch, timing errors averaged 15.3% and 14.0% in
+            the two conditions, and the scan periods they chose averaged 1.55 s, so real times run longer than 1 s per step suggests (
+            <a href="https://kpronline.com/files/Evaluation-of-an-adaptive-row-column-scanning-system.pdf">
+              Simpson, Koester &amp; LoPresti, 2006, Technology and Disability 18:127–138
+            </a>
+            ).
           </p>
         </Block>
 

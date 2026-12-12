@@ -63,7 +63,8 @@ export function Measured() {
           <div>
             <span className="k2">When presses come late</span>
             <p>
-              With {percent(b.noise.high)} of presses mistimed, row-column scanning takes <b className="num">{whole(rowcol.noisy)}</b> steps per task
+              With {percent(b.noise.high)} of presses mistimed, about the timing-error rate measured for people with cerebral palsy (
+              <a href="https://kpronline.com/files/Evaluation-of-an-adaptive-row-column-scanning-system.pdf">Simpson et al., 2006</a>), row-column scanning takes <b className="num">{whole(rowcol.noisy)}</b> steps per task
               and Halfnod with a spoken goal <b className="num">{whole(spoken.noisy)}</b>.
             </p>
             <div className="split">

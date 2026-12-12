@@ -8,12 +8,13 @@
     "./qr": "./src/lib/qr.ts"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/fetch-fonts.mjs && next dev",
+    "build": "node scripts/fetch-fonts.mjs && next build",
     "start": "next start",
     "test": "vitest run",
-    "e2e": "next build && playwright test",
-    "typecheck": "next typegen && tsc --noEmit"
+    "e2e": "node scripts/fetch-fonts.mjs && next build && playwright test",
+    "typecheck": "next typegen && tsc --noEmit",
+    "fonts": "node scripts/fetch-fonts.mjs"
   },
   "dependencies": {
     "@halfnod/engine": "workspace:*",

@@ -436,7 +436,7 @@ tableBlock('noisy', () => {
   return [
     table(['test_website, steps per task', 'Perfect presser', share('config.noise.low.e'), share('config.noise.default.e')], ['l', 'r', 'r', 'r'], rows),
     '',
-    `Expected steps per task when each press is mistimed with that probability and each mistake costs an undo of ${f0(num(W, 'config.noise.default.undo'))} steps plus a retry. Source: \`${W.file}\` → \`methods.<id>.noisyPerTask.{e005,e015}.mean\`, \`config.noise\`.`,
+    `Expected steps per task when each press is mistimed with that probability and each mistake costs an undo of ${f0(num(W, 'config.noise.default.undo'))} steps plus a retry. Source: \`${W.file}\` → \`methods.<id>.noisyPerTask.{e005,e015}.mean\`, \`config.noise\`. For scale: when six people with cerebral palsy picked letters with one switch, timing errors averaged 15.3% and 14.0% in the two conditions, and the scan periods they chose for themselves averaged 1.55 s (range 1.2–2.25 s), so real times run longer than 1 s per step suggests ([Simpson, Koester & LoPresti (2006)](https://kpronline.com/files/Evaluation-of-an-adaptive-row-column-scanning-system.pdf), *Technology and Disability* 18, 127–138, Table 7).`,
   ].join('\n');
 });
 

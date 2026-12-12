@@ -43,3 +43,6 @@ bench/data/*.jsonl.gz
 bench/.cache/
 
 .vercel
+
+# Clash Display: fetched at build time (licence forbids redistribution)
+apps/web/src/app/fonts/*.woff2
