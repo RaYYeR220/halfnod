@@ -1,7 +1,7 @@
 /*
  * /play. Two looks share every rule below; only the tokens differ.
- * [data-theme='a']: light (landing finalist V04): ground #f7f5f0, vermilion #e0431a, Atkinson Hyperlegible Next.
- * [data-theme='b']: dark green (finalist V05): ground #17261f, mint #4be3b0, Clash Display / Figtree / Geist Mono.
+ * [data-theme='b']: the site's look and the default: ground #17261f, mint #4be3b0, Clash Display / Figtree / Geist Mono.
+ * [data-theme='a']: light (?theme=a or the toggle): ground #f7f5f0, vermilion #e0431a, Atkinson Hyperlegible Next.
  * The accent is the scan highlight only: rings and tags, never running text.
  * Contrast (WCAG 2.2 AA): a — ink 18:1, muted 5.9:1 on ground (5.4:1 on surface); panel fg 18:1, fg-2 13:1;
  *                           accent ring 4.7:1 on the panel, 3.9:1 on a white page.
@@ -66,9 +66,9 @@
   --pl-mark-ink: #0b130f;
   --pl-shot-filter: grayscale(1) brightness(0.62) contrast(1.08);
 
-  --pl-display: var(--pl-f-clash), var(--pl-f-figtree), 'Helvetica Neue', Arial, sans-serif;
-  --pl-body: var(--pl-f-figtree), 'Helvetica Neue', Arial, sans-serif;
-  --pl-mono: var(--pl-f-geist-mono), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --pl-display: var(--f-clash), var(--f-figtree), 'Helvetica Neue', Arial, sans-serif;
+  --pl-body: var(--f-figtree), 'Helvetica Neue', Arial, sans-serif;
+  --pl-mono: var(--f-geist-mono), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --pl-panel-font: var(--pl-body);
   --pl-display-weight: 500;
   --pl-r-btn: 14px;

@@ -1,0 +1,20 @@
+/*
+ * The Halfnod palette. Mint is the scan highlight and nothing else: rings, tags, the lit item.
+ * Contrast on --ground: ink 13.5:1, ink-2 10.1:1, muted 6.05:1 (5.43:1 on --surface), accent 9.68:1.
+ */
+:root {
+  --ground: #17261f;
+  --band: #132019;
+  --surface: #1d2f27;
+  --surface-2: #22372e;
+  --deep: #0b130f;
+  --ink: #e9efe9;
+  --ink-2: #c9d1cb;
+  --muted: #99a39c;
+  --hair: rgba(233, 239, 233, 0.1);
+  --hair-2: rgba(233, 239, 233, 0.18);
+  /* component borders: 3.5:1 on ground */
+  --line: rgba(233, 239, 233, 0.42);
+  --accent: #4be3b0;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}

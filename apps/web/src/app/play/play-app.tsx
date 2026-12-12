@@ -431,7 +431,7 @@ export function PlayApp({ index, initialTheme, initialTask }: { index: PackIndex
   const toggleTheme = () => {
     const next: Theme = theme === 'a' ? 'b' : 'a';
     setTheme(next);
-    setUrl('theme', next === 'b' ? 'b' : null);
+    setUrl('theme', next === 'a' ? 'a' : null);
   };
 
   // ---------- render ----------

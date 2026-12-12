@@ -48,14 +48,20 @@ test('the switch key is only the switch while the page has focus, and Escape lea
   expect((await state(page)).presses).toBe(before);
 });
 
-test('the dark look comes from ?theme=b and the toggle', async ({ page }) => {
-  await page.goto('/play?theme=b');
-  await expect(page.locator('.play')).toHaveAttribute('data-theme', 'b');
+test('the dark look is the default; the light one comes from the toggle or ?theme=a', async ({ page }) => {
+  await page.goto('/play');
+  const play = page.locator('.play');
   const toggle = page.getByRole('button', { name: 'Dark look' });
+  await expect(play).toHaveAttribute('data-theme', 'b');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await toggle.click();
-  await expect(page.locator('.play')).toHaveAttribute('data-theme', 'a');
-  await expect(page).not.toHaveURL(/theme=b/);
+  await expect(play).toHaveAttribute('data-theme', 'a');
+  await expect(page).toHaveURL(/theme=a/);
+  await page.reload();
+  await expect(play).toHaveAttribute('data-theme', 'a');
+  await toggle.click();
+  await expect(play).toHaveAttribute('data-theme', 'b');
+  await expect(page).not.toHaveURL(/theme=/);
 });
 
 test('the page is not indexed and credits the dataset', async ({ page }) => {
