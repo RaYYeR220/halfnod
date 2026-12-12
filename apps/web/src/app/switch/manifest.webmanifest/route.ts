@@ -11,8 +11,8 @@ const MANIFEST = {
   scope: '/switch',
   display: 'standalone',
   orientation: 'any',
-  background_color: '#0a0a0b',
-  theme_color: '#0a0a0b',
+  background_color: '#17261f',
+  theme_color: '#17261f',
   icons: [
     { src: '/switch/icons/192', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: '/switch/icons/512', sizes: '512x512', type: 'image/png', purpose: 'any' },
