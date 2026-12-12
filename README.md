@@ -7,7 +7,7 @@ On real web tasks from the Mind2Web benchmark, a person who scans with a single 
 Halfnod is a Chrome extension and a phone web page. The extension predicts what you are most likely to do next on the page and arranges the scan so the likeliest action is only a step or two away. The phone, an old one is fine, becomes a wireless switch, and it is also where you say what you want to do.
 
 - Live: <https://halfnod.vercel.app>: the playground at [/play](https://halfnod.vercel.app/play), the benchmark at [/bench](https://halfnod.vercel.app/bench), field notes at [/field](https://halfnod.vercel.app/field), the phone switch page at [/switch](https://halfnod.vercel.app/switch), the latency check at [/switch/latency](https://halfnod.vercel.app/switch/latency), and the ranking API
-- Extension build: a zip on GitHub [Releases](https://github.com/RaYYeR220/halfnod/releases/tag/v0.1.0-field)
+- Extension build: a zip on GitHub [Releases](https://github.com/RaYYeR220/halfnod/releases/latest)
 - For reviewers: [JUDGES.md](JUDGES.md) (5-minute path), [CLAIMS.md](CLAIMS.md) (every claim and its evidence), [ITERATIONS.md](ITERATIONS.md) (how testing shaped the build), [MOCKS.md](MOCKS.md) (what is real and what is simulated)
 
 ## Who it is for
@@ -71,7 +71,7 @@ Solid: shipped and running. Dashed: not there. The hosted API keeps its rate lim
 
 You need desktop Chrome and a phone with a browser.
 
-1. **Install the extension.** Download `extension-0.1.0-chrome.zip` from [Releases](https://github.com/RaYYeR220/halfnod/releases/tag/v0.1.0-field) and unzip it. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the unzipped folder. Pin Halfnod to the toolbar.
+1. **Install the extension.** Download the zip from the latest [release](https://github.com/RaYYeR220/halfnod/releases/latest) and unzip it. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the unzipped folder. Pin Halfnod to the toolbar.
 2. **Pair the phone.** Halfnod icon → **Phone switch** → **Pair phone**. Scan the code with the phone's camera. The phone opens the switch page and shows **Connected**; the popup says **Phone connected**. Keep the phone's screen on; it reconnects by itself after a lock.
 3. **Timing check.** Halfnod icon → **All options** → **Timing check** → **Start the timing check**. Press when the box marked **Target** lights up, twelve times. Halfnod suggests a time per item from your presses.
 4. **Browse.** On any page, press the phone once (or `Alt+Shift+H`) to turn Halfnod on in that tab. Choose **Goal…** → **Say it on your phone**, say what you want, and press when the item you want is lit.
@@ -82,7 +82,7 @@ Nothing to install: [/play](https://halfnod.vercel.app/play) replays real Mind2W
 
 ### Mind2Web benchmark
 
-[Multimodal-Mind2Web](https://huggingface.co/datasets/osunlp/Multimodal-Mind2Web) holds real tasks recorded on real websites, with the page snapshot and the correct element for every step. We replay each task with a simulated single-switch user who always presses at the right moment, and count **scan steps per task** (one step is one scan interval, about one second), with every step of the task counted: clicks, typing values, choosing from lists, and the cost of giving the goal. The main split is `test_website` (<!-- numbers:web-tasks -->142<!-- /numbers:web-tasks --> tasks, <!-- numbers:web-steps -->1019<!-- /numbers:web-steps --> steps, on websites the ranker never saw); `test_task` (<!-- numbers:task-tasks -->177<!-- /numbers:task-tasks --> tasks, <!-- numbers:task-steps -->1339<!-- /numbers:task-steps --> steps) is where the one tuned setting, the value card threshold, was chosen. Full tables: [bench/results/summary.md](bench/results/summary.md).
+[Multimodal-Mind2Web](https://huggingface.co/datasets/osunlp/Multimodal-Mind2Web) holds real tasks recorded on real websites, with the page snapshot and the correct element for every step. We replay each task with a simulated single-switch user who always presses at the right moment, and count **scan steps per task** (one step is one highlight; the one you press on counts too, though a press usually comes well before that highlight moves on, so a step is at most about one second), with every step of the task counted: clicks, typing values, choosing from lists, and the cost of giving the goal. The main split is `test_website` (<!-- numbers:web-tasks -->142<!-- /numbers:web-tasks --> tasks, <!-- numbers:web-steps -->1019<!-- /numbers:web-steps --> steps, on websites the ranker never saw); `test_task` (<!-- numbers:task-tasks -->177<!-- /numbers:task-tasks --> tasks, <!-- numbers:task-steps -->1339<!-- /numbers:task-steps --> steps) is where the one tuned setting, the value card threshold, was chosen. Full tables: [bench/results/summary.md](bench/results/summary.md).
 
 The honest ladder, from the usual default to the upper bound:
 

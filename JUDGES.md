@@ -24,7 +24,7 @@ Both tests count the requests that reach a stand-in ranking API and expect zero 
 
 ## If you have more time
 
-**Load the extension (5 min).** Download `extension-0.1.0-chrome.zip` from [Releases](https://github.com/RaYYeR220/halfnod/releases/tag/v0.1.0-field), unzip, open `chrome://extensions`, turn on Developer mode, **Load unpacked**, pick the folder. Then:
+**Load the extension (5 min).** Download the zip from the latest [release](https://github.com/RaYYeR220/halfnod/releases/latest), unzip, open `chrome://extensions`, turn on Developer mode, **Load unpacked**, pick the folder. Then:
 
 1. Halfnod icon → **Phone switch** → **Pair phone**, scan the code with your phone.
 2. Open a site, for example <https://en.wikipedia.org/wiki/Main_Page>. Press the phone once (or `Alt+Shift+H`) to turn Halfnod on.

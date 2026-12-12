@@ -76,8 +76,9 @@ export default function BenchPage() {
               every step. The websites in <code>{b.split}</code> were never shown to the ranker.
             </p>
             <p>
-              A simulated single-switch user replays each task and presses at the right moment. We count scan steps, the times the highlight moves,
-              because each one costs the person about a second. Every step of the task counts: clicks, typed values, choices from lists, and giving
+              A simulated single-switch user replays each task and presses at the right moment. We count scan steps, every highlight up to and including the one they press on,
+              because each one costs the person up to about a second. A press usually lands before that second is over, so seconds here are an upper
+              estimate, for both methods alike. Every step of the task counts: clicks, typed values, choices from lists, and giving
               the goal.
             </p>
             <p>
