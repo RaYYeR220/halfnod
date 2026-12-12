@@ -67,7 +67,7 @@ The deck was the idea we started with, and the numbers never backed it. The defa
   - TMDB marks its search suggestions `aria-hidden` while showing them. → Open combobox lists are read anyway.
   - TMDB ships a hidden login dialog with a password field on every page, which switched the model off site-wide. → Only a password field on show, or in a login form on show, keeps a page local. Pages with a visible password field are still never sent.
   - BBC Food's Vegetarian checkbox is invisible (opacity 0) behind a styled label. → Styled checkboxes and radios are reached through their label.
-  - The scanned area was computed with a stale panel height, so after typing, the search button next to the field fell out of the scan and took repeated Next page presses. → The scanned area no longer depends on which menu is on show.
+  - The scanned area was computed with a stale panel height, so after typing, the search button next to the field fell out of the scan: in one run it took 21 presses of Next page to get back to it. → The scanned area no longer depends on which menu is on show.
   - Row-column runs were asking the ranking API for nothing. → Row-column mode never does.
   - The site's own name turned up as a value card ("Type 'Wikipedia'"). → Filtered.
   - Links were named by their tooltip rather than their text. → Named by what they show.
