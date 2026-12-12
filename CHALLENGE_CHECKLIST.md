@@ -12,7 +12,7 @@ The core feature: a single press does what used to take many, on any website, wi
 | Phone switch page | <https://halfnod.vercel.app/switch> | VERIFIED-LIVE |
 | Ranking API, live, with input checks, rate limit and daily cap | `POST https://halfnod.vercel.app/api/rank` ([JUDGES.md](JUDGES.md) has a `curl`) | VERIFIED-LIVE |
 | The extension, installable | [`extension-0.1.0-chrome.zip`](https://github.com/RaYYeR220/halfnod/releases/tag/v0.1.0-field), steps in [README → Quick start](README.md#quick-start) | VERIFIED-LIVE |
-| Playground on Mind2Web tasks | <https://halfnod.vercel.app/play> (ships shortly) | not live yet |
+| Playground on Mind2Web tasks, no install: be the switch, then compare with row-column | <https://halfnod.vercel.app/play> | VERIFIED-LIVE |
 | One press on the top prediction does the action; row-column needs rows first | `pnpm -F extension e2e -g "one press on the top prediction"` ([`scan.spec.ts`](apps/extension/e2e/scan.spec.ts)) | REPRODUCIBLE |
 | A confident value card types the value from the goal in one press | `pnpm -F extension e2e -g "confident value card"` | REPRODUCIBLE |
 | A goal said on the phone sets the goal; one phone press then takes the value card | `pnpm -F extension e2e -g "goal said on the phone"` ([`phone.spec.ts`](apps/extension/e2e/phone.spec.ts)) | REPRODUCIBLE |

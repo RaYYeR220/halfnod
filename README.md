@@ -6,8 +6,8 @@ On real web tasks from the Mind2Web benchmark, a person who scans with a single 
 
 Halfnod is a Chrome extension and a phone web page. The extension predicts what you are most likely to do next on the page and arranges the scan so the likeliest action is only a step or two away. The phone, an old one is fine, becomes a wireless switch, and it is also where you say what you want to do.
 
-- Live: <https://halfnod.vercel.app> (ranking API, the phone switch page at [/switch](https://halfnod.vercel.app/switch), the latency check at [/switch/latency](https://halfnod.vercel.app/switch/latency))
-- Extension build: [Releases](https://github.com/RaYYeR220/halfnod/releases/tag/v0.1.0-field)
+- Live: <https://halfnod.vercel.app>: the playground at [/play](https://halfnod.vercel.app/play), the benchmark at [/bench](https://halfnod.vercel.app/bench), field notes at [/field](https://halfnod.vercel.app/field), the phone switch page at [/switch](https://halfnod.vercel.app/switch), the latency check at [/switch/latency](https://halfnod.vercel.app/switch/latency), and the ranking API
+- Extension build: a zip on GitHub [Releases](https://github.com/RaYYeR220/halfnod/releases/tag/v0.1.0-field)
 - For reviewers: [JUDGES.md](JUDGES.md) (5-minute path), [CLAIMS.md](CLAIMS.md) (every claim and its evidence), [ITERATIONS.md](ITERATIONS.md) (how testing shaped the build), [MOCKS.md](MOCKS.md) (what is real and what is simulated)
 
 ## Who it is for
@@ -57,15 +57,15 @@ flowchart LR
   rtcPeer <-->|"pairing: offer, answer, candidates"| signalApi
   contentScript -->|"goal, up to 60 controls, last 10 actions"| rankApi
   rankApi --> venice
-  signalApi -.-> redisStore
-  rankApi -.-> redisStore
+  signalApi --> redisStore
+  rankApi --> redisStore
   rtcPeer -.-> turnRelay
 
   classDef notyet stroke-dasharray: 5 5;
-  class playPage,redisStore,turnRelay notyet;
+  class turnRelay notyet;
 ```
 
-Solid: shipped and running. Dashed: not wired yet. The playground ships shortly; the API keeps its counters and the pairing mailbox in memory per server instance until a Redis store is attached; there is no TURN relay, so phone and computer must be able to reach each other directly (same Wi-Fi or ordinary home and mobile networks usually work; some office and campus networks do not).
+Solid: shipped and running. Dashed: not there. The hosted API keeps its rate limits, the day's model spend and the pairing mailbox in Redis (Upstash). There is no TURN relay, so phone and computer must be able to reach each other directly (same Wi-Fi or ordinary home and mobile networks usually work; some office and campus networks do not).
 
 ## Quick start
 
@@ -76,7 +76,7 @@ You need desktop Chrome and a phone with a browser.
 3. **Timing check.** Halfnod icon → **All options** → **Timing check** → **Start the timing check**. Press when the box marked **Target** lights up, twelve times. Halfnod suggests a time per item from your presses.
 4. **Browse.** On any page, press the phone once (or `Alt+Shift+H`) to turn Halfnod on in that tab. Choose **Goal…** → **Say it on your phone**, say what you want, and press when the item you want is lit.
 
-No phone at hand? The Space key is the switch while Halfnod is on. To try the phone link without installing anything, open [/switch/latency](https://halfnod.vercel.app/switch/latency) on a computer, scan its code with a phone and press when the box lights up: the page shows how late presses reach the computer (median and 90th percentile), the round trip and your reaction time, and lets you download the samples.
+Nothing to install: [/play](https://halfnod.vercel.app/play) replays real Mind2Web tasks in the browser, with you as the switch. No phone at hand? The Space key is the switch while Halfnod is on. To try the phone link without installing anything, open [/switch/latency](https://halfnod.vercel.app/switch/latency) on a computer, scan its code with a phone and press when the box lights up: the page shows how late presses reach the computer (median and 90th percentile), the round trip and your reaction time, and lets you download the samples.
 
 ## Measured results
 
@@ -214,8 +214,9 @@ The code: [`apps/extension/src/shared/predict.ts`](apps/extension/src/shared/pre
 ```
 apps/extension     Chrome extension (WXT, Preact): reads the page, ranks, scans, value cards,
                    options (timing check, session log, exclusions), phone link in an offscreen page
-apps/web           Next.js app on Vercel: /switch (phone switch and dictation), /switch/latency,
-                   /api/rank (ranking proxy with limits), /api/signal (pairing mailbox)
+apps/web           Next.js app on Vercel: the site (/, /bench, /field, /privacy), /play (playground),
+                   /switch (phone switch and dictation), /switch/latency, /api/rank (ranking proxy
+                   with limits), /api/signal (pairing mailbox)
 packages/engine    shared core: candidate filter, feature ranker and its weights, model request,
                    parsing and blending, optimal scan tree, row-column and linear scans,
                    scanner clock, scanning keyboard and option entry
@@ -223,10 +224,11 @@ bench              benchmark harness in TypeScript (methods, trees, report) and 
                    pipeline in Python (bench/py)
 bench/results      result files and summary.md
 field              live-site bench (oracle presser) and the field session protocol
-scripts            render-docs.ts: puts the numbers from the result files into these docs
+scripts            render-docs.ts: puts the numbers from the result files into these docs;
+                   site-data.ts: the same numbers for the website
 ```
 
-Tests: `pnpm -r test` runs the unit tests of all four packages (374 at commit `2f06e06`: engine 151, extension 105, web 91, bench 27); `pnpm -F extension e2e` runs 23 end-to-end tests in Chromium with the extension loaded, against local fixture pages and the real signaling handlers; `python -m pytest bench/py` runs the 23 data pipeline tests.
+Tests: `pnpm -r test` runs the unit tests of all four packages (374 at commit `2f06e06`: engine 151, extension 105, web 91, bench 27); `pnpm -F extension e2e` runs 23 end-to-end tests in Chromium with the extension loaded, against local fixture pages and the real signaling handlers; `pnpm -F web e2e` builds the site and runs its end-to-end tests (the playground, the landing with and without JavaScript, every link, axe on every page); `python -m pytest bench/py` runs the 23 data pipeline tests.
 
 ## Reproduce
 
@@ -279,7 +281,7 @@ pnpm run docs:check
 
 The benchmark caches model answers in `bench/.llm-cache`, keeps a spend ledger and stops at its cap (`--max-usd`). A run from an empty cache makes <!-- numbers:bench-calls-v2 -->7975<!-- /numbers:bench-calls-v2 --> model calls for both splits, <!-- numbers:bench-list-usd-v2 -->$1.32<!-- /numbers:bench-list-usd-v2 --> at list price; our iteration 2 paid <!-- numbers:paid-v2 -->$0.38<!-- /numbers:paid-v2 --> because iteration 1's answers were cached.
 
-Every number in this README, [CLAIMS.md](CLAIMS.md), [CHALLENGE_CHECKLIST.md](CHALLENGE_CHECKLIST.md), [ITERATIONS.md](ITERATIONS.md), [JUDGES.md](JUDGES.md) and [MOCKS.md](MOCKS.md) sits between `<!-- numbers:NAME -->` markers and is written by `scripts/render-docs.ts` from the files above. `pnpm run docs:check` fails when a doc and the result files disagree; `pnpm run docs --list` shows each value with the file and JSON path it comes from.
+Every number in this README, [CLAIMS.md](CLAIMS.md), [CHALLENGE_CHECKLIST.md](CHALLENGE_CHECKLIST.md), [ITERATIONS.md](ITERATIONS.md), [JUDGES.md](JUDGES.md) and [MOCKS.md](MOCKS.md) sits between `<!-- numbers:NAME -->` markers and is written by `scripts/render-docs.ts` from the files above. The website reads the same numbers from `apps/web/src/data/site-numbers.json`, written by the same command. `pnpm run docs:check` fails when a doc or the website's numbers and the result files disagree; `pnpm run docs --list` shows each value with the file and JSON path it comes from.
 
 ## Environment
 
@@ -288,7 +290,7 @@ Every number in this README, [CLAIMS.md](CLAIMS.md), [CHALLENGE_CHECKLIST.md](CH
 | `VENICE_API_KEY` | `apps/web`, `bench` | none (required) | Key for the Venice API. Without it `/api/rank` answers 503 and the extension ranks locally. |
 | `HALFNOD_MODEL` | `apps/web` | `openai-gpt-6-luna` | Model id on Venice. |
 | `DAILY_USD_CAP` | `apps/web` | `2` | Model spend per UTC day; above it `/api/rank` answers 429 until midnight UTC. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | `apps/web` | in-memory store per server instance | Redis for rate limits, the spend cap and the pairing mailbox. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | `apps/web` | in-memory store per server instance | Redis for rate limits, the spend cap and the pairing mailbox. Set on the hosted API; the default is for local development. |
 | `HALFNOD_ORIGINS` | `apps/web` | none | Extra browser origins allowed to call the API, comma-separated (Chrome extension origins and the site's own origin are always allowed). |
 | `HN_INTERVAL_MS`, `HN_MODES`, `HEADED` | live bench | `1000`, `rowcol,halfnod`, off | Scan interval, which modes to run, and a visible browser for `bench:live`. |
 
@@ -309,4 +311,4 @@ The benchmark uses **Multimodal-Mind2Web** by the OSU NLP Group ([dataset](https
 }
 ```
 
-The extension and the phone page use the Atkinson Hyperlegible Next font (SIL Open Font License).
+Fonts: Atkinson Hyperlegible Next in the extension and the playground's light look, Figtree and Geist Mono on the website (all SIL Open Font License), Clash Display for the website's headings (Indian Type Foundry, ITF Free Font License).

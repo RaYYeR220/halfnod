@@ -31,7 +31,7 @@ Benchmark numbers are from Multimodal-Mind2Web `test_website` (<!-- numbers:web-
 | R13 | Row-column mode never calls the ranking API. | same file | `pnpm -F extension e2e -g "row-column mode never asks"` |
 | R14 | A phone press that reaches the computer 300 ms late still selects what was lit when it was pressed. | [`apps/extension/e2e/phone.spec.ts`](apps/extension/e2e/phone.spec.ts) | `pnpm -F extension e2e -g "300 ms late"` |
 | R15 | The ranking API keeps only the allowed fields of a request and never logs page content, the goal or the host. | [`apps/web/test/rank.test.ts`](apps/web/test/rank.test.ts) | `pnpm -F web test` |
-| R16 | Every number in these docs matches the result files. | [`scripts/render-docs.ts`](scripts/render-docs.ts) | `pnpm run docs:check` |
+| R16 | Every number in these docs and on the website matches the result files. | [`scripts/render-docs.ts`](scripts/render-docs.ts), [`scripts/site-data.ts`](scripts/site-data.ts) | `pnpm run docs:check` |
 
 ## VERIFIED-LIVE
 
@@ -41,7 +41,7 @@ Benchmark numbers are from Multimodal-Mind2Web `test_website` (<!-- numbers:web-
 | V2 | The phone latency check is live and needs no install: pair a phone, press when the box lights up, read the lag, round trip and reaction time. | <https://halfnod.vercel.app/switch/latency> |
 | V3 | The ranking API is live. It refuses browser origins other than Chrome extensions and the site itself, checks every field, and answers 400 to a malformed body without calling the model. | `POST https://halfnod.vercel.app/api/rank` (example in [JUDGES.md](JUDGES.md)) |
 | V4 | The extension build used for the field sessions is downloadable. | <https://github.com/RaYYeR220/halfnod/releases/tag/v0.1.0-field> |
-| V5 | Not live yet: the in-browser playground on Mind2Web tasks ships shortly. | <https://halfnod.vercel.app/play> |
+| V5 | The playground is live and needs no install: real Mind2Web tasks on their real pages, with you as the switch, in Halfnod or row-column mode. | <https://halfnod.vercel.app/play> |
 
 ## MEASURED-ONCE
 
@@ -76,9 +76,9 @@ Benchmark numbers are from Multimodal-Mind2Web `test_website` (<!-- numbers:web-
 - **No claim beyond desktop Chrome**, and none for networks that block direct connections: there is no TURN relay.
 - **No claim on Mind2Web `test_domain`.** We ran `test_task` and `test_website` only.
 - **No claim that the hosted model's answers stay the same** over time or across providers.
-- **No accessibility conformance claim (WCAG)** for the extension's own panel and pages; they have not been audited.
+- **No accessibility conformance claim (WCAG)** for the extension's own panel and pages or for the website; they have not been audited. Automated checks (axe) run on every page of the website in `pnpm -F web e2e`; they catch only part of what an audit would.
 - **No claim that the live-site numbers carry over** to other sites or to repeated runs: <!-- numbers:live-tasks -->6<!-- /numbers:live-tasks --> tasks, one run per mode, on pages that change.
-- **No claim about behaviour under real traffic.** The rate limit, the daily spend cap and the pairing mailbox count per server instance until a Redis store is attached ([MOCKS.md](MOCKS.md)).
+- **No claim about behaviour under real traffic.** The hosted API has not been load-tested. Its rate limit, daily spend cap and pairing mailbox are shared by all server instances through Redis ([MOCKS.md](MOCKS.md)).
 
 ## Where each number comes from
 

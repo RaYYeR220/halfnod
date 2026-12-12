@@ -4,11 +4,11 @@ Halfnod lets someone who can press only one button browse any website: it predic
 
 ## The five minutes
 
-**1. The result, one table (1 min).** Open [README → Measured results](README.md#measured-results). With the goal spoken, a Mind2Web task takes <!-- numbers:voice-web -->79.0<!-- /numbers:voice-web --> scan steps instead of <!-- numbers:rc-web -->186.3<!-- /numbers:rc-web --> (<!-- numbers:voice-x-web -->2.36×<!-- /numbers:voice-x-web --> fewer, about <!-- numbers:voice-min-web -->1.3<!-- /numbers:voice-min-web --> instead of <!-- numbers:rc-min-web -->3.1<!-- /numbers:rc-min-web --> minutes). The same table shows where it does not help: no goal is barely better than a plain scan tree, and typing the goal with the switch is worse than row-column. Every table of the benchmark: [bench/results/summary.md](bench/results/summary.md).
+**1. The result, one table (1 min).** Open [README → Measured results](README.md#measured-results). With the goal spoken, a Mind2Web task takes <!-- numbers:voice-web -->79.0<!-- /numbers:voice-web --> scan steps instead of <!-- numbers:rc-web -->186.3<!-- /numbers:rc-web --> (<!-- numbers:voice-x-web -->2.36×<!-- /numbers:voice-x-web --> fewer, about <!-- numbers:voice-min-web -->1.3<!-- /numbers:voice-min-web --> instead of <!-- numbers:rc-min-web -->3.1<!-- /numbers:rc-min-web --> minutes). The same table shows where it does not help: no goal is barely better than a plain scan tree, and typing the goal with the switch is worse than row-column. The same numbers on the site: <https://halfnod.vercel.app/bench>. Every table of the benchmark: [bench/results/summary.md](bench/results/summary.md).
 
 **2. The phone switch, nothing to install (1 min).** On a computer open <https://halfnod.vercel.app/switch/latency>, scan the code with your phone, and press when the box lights up. The page shows how late presses reach the computer and how the clock sync places them. This is the same link the extension uses: each press carries the phone's timestamp, so a late press still selects what was lit when you pressed. The phone page on its own is <https://halfnod.vercel.app/switch>; it asks for a pairing code from the extension.
 
-**3. The playground (1 min).** <https://halfnod.vercel.app/play> replays Mind2Web tasks in the browser, row-column against Halfnod. It ships shortly; if the link is not up yet when you read this, the extension (below) is the way to try it.
+**3. The playground (1 min).** Open <https://halfnod.vercel.app/play>, press **Start** and be the switch: Space when the highlight is on what the task needs. It is a real Mind2Web task on its real pages. The result card puts your steps next to the measured ones; then try the same task with standard row-column scanning. **Watch it** runs the perfect presser.
 
 **4. The negative control (1 min, needs Node 24 and pnpm).** The same test harness, where an ordinary shop page asks the ranking API, must send nothing from a page with a password field and nothing in row-column mode:
 
@@ -48,7 +48,7 @@ curl -s -X POST https://halfnod.vercel.app/api/rank -H 'content-type: applicatio
 
 It answers with an order, probabilities, values to type (here "Arizona" for the search field) and short action sequences. The extension sends the same shape: per control its kind, name, placeholder and box (plus role, label, input type and field name when it has them), and short descriptions of the last actions. Nothing else from the page.
 
-**Check that the numbers are not typed by hand.** `pnpm run docs:check` re-reads the result files and fails if any number in the docs differs; `pnpm run docs --list` prints each value with its file and JSON path.
+**Check that the numbers are not typed by hand.** `pnpm run docs:check` re-reads the result files and fails if any number in the docs or on the website differs; `pnpm run docs --list` prints each value with its file and JSON path.
 
 **Live sites.** [field/live-bench.md](field/live-bench.md): <!-- numbers:live-tasks -->6<!-- /numbers:live-tasks --> public websites, an oracle presser, <!-- numbers:live-rc-steps -->403<!-- /numbers:live-rc-steps --> steps with row-column scanning against <!-- numbers:live-hn-steps -->153<!-- /numbers:live-hn-steps --> with Halfnod.
 

@@ -29,7 +29,7 @@ Where Halfnod's evidence uses the real thing and where it uses a stand-in. If a 
 | Mind2Web benchmark | **Recorded snapshots** (cleaned HTML and element boxes) of real websites, with the correct element for every step. | Pages do not change, load or pop up dialogs. An option's position in a list is estimated from the list's text. Steps whose recorded target no scanner could offer are charged by a fixed rule, the same for every method. |
 | Live-site runs and the extension | **Live pages.** | Pages change between runs: one run per mode, read single tasks with care. |
 | End-to-end tests | **Fixture pages** served locally (a shop, a login page and others). | Built to exercise specific cases. |
-| Playground (ships shortly) | **Mind2Web screenshots and recorded steps**, replayed in the browser. | A replay of the benchmark, not live browsing. |
+| [Playground](https://halfnod.vercel.app/play) and the replay on the front page | **Mind2Web screenshots and recorded steps**, replayed in the browser. | A replay of the benchmark, not live browsing. Areas that show a person or a name are blurred. |
 
 ## The model and the services
 
@@ -39,7 +39,7 @@ Where Halfnod's evidence uses the real thing and where it uses a stand-in. If a 
 | Ranking model in the live-site runs and the product | **Real**, through the production API. | Latency and refusals are real. |
 | Ranking API in end-to-end tests | **Stand-in** that ranks a chosen element first, or answers "over budget" or an unreadable answer on purpose. | Tests the extension's handling, not the model. |
 | MindAct baseline | **Real** published candidate scores from Mind2Web. | It reads the task text, so compare it with the whole-sentence rows. |
-| Pairing mailbox, rate limit, daily spend cap | **Real code, in-memory store per server instance.** No Redis store is attached to the hosted API yet. | Counters are per instance, not global. The phone link reads mailboxes whole and retries, so a message stored on another instance delays pairing rather than losing it for good. |
-| Signaling in end-to-end tests | **The real `/api/signal` handlers** behind a local server, with the in-memory store. | Same code as production. |
+| Pairing mailbox, rate limit, daily spend cap | **Real**, in Redis (Upstash) on the hosted API. | One count for all server instances. Local runs without Redis credentials use an in-memory store. |
+| Signaling in end-to-end tests | **The real `/api/signal` handlers** behind a local server, with the in-memory store. | Same handlers as production, different store. |
 | Network path between phone and computer | **Real WebRTC**, a public STUN server, **no TURN relay**. | Networks that block direct connections cannot pair. |
 | Phone switch latency | **Not measured on a real phone yet**: <!-- numbers:phone-latency-status -->pending — field sessions scheduled for Dec 12<!-- /numbers:phone-latency-status -->. | The correction for late presses is tested with an injected delay only. |
