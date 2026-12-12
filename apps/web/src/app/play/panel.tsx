@@ -101,7 +101,15 @@ export function Panel({ mode, goal, view, note, reduced, auto, counts }: PanelPr
   const flow = view?.flow ?? 'main';
 
   return (
-    <div ref={ref} className={`pl-panel${view?.paused ? ' is-paused' : ''}`} data-flow={flow}>
+    <div
+      ref={ref}
+      className={`pl-panel${view?.paused ? ' is-paused' : ''}`}
+      data-flow={flow}
+      // It scrolls when the list is long, so the keyboard has to be able to get to it.
+      tabIndex={0}
+      role="group"
+      aria-label="Halfnod panel"
+    >
       <div className="pl-p-status">
         <span className="pl-p-brand">Halfnod</span>
         <span>{mode === 'halfnod' ? 'Halfnod scan' : 'Row-column scan'} · 1 switch</span>

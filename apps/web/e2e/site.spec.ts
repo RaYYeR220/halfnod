@@ -197,6 +197,7 @@ for (const [name, width] of [
     page.on('pageerror', (e) => errors.push(String(e)));
     for (const path of ALL) {
       await page.goto(path);
+      if (path === '/play') await page.getByRole('button', { name: 'Start', exact: true }).click();
       await reveal(page);
       const { violations } = await new AxeBuilder({ page }).analyze();
       const serious = violations

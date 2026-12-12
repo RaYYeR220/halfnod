@@ -113,8 +113,8 @@
     text-align: left;
     vertical-align: baseline;
   }
-  th:last-child,
-  td:last-child {
+  tbody tr > :last-child,
+  thead tr:first-child > :last-child {
     padding-right: 0;
   }
   thead th {
@@ -246,22 +246,18 @@
   }
   .facts-row dd {
     margin: 10px 0 0;
-    font: 500 clamp(30px, 2.8vw, 42px)/1 var(--display);
-    letter-spacing: -0.035em;
+    font: 500 clamp(26px, 2vw, 30px)/1.1 var(--display);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
   }
   .facts-row dd.is-empty {
-    color: var(--muted);
-  }
-  .facts-row dd small {
-    margin-left: 5px;
-    font: 500 15px var(--body);
-    letter-spacing: 0;
     color: var(--muted);
   }
   .facts-row dd + dd {
     margin-top: 8px;
     font: 400 14px/1.4 var(--body);
     letter-spacing: 0;
+    white-space: normal;
     color: var(--ink-2);
   }
   .block .honest {

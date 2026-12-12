@@ -30,7 +30,7 @@ const RUNGS: Rung[] = [
     shown: whole(m.noGoal.mean),
     against: `${times(m.noGoal.timesFewer)} fewer`,
     name: 'Halfnod, no goal',
-    note: 'page cues only',
+    note: 'just presses',
   },
   {
     key: 'spoken',

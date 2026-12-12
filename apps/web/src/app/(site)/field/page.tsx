@@ -5,7 +5,8 @@ import { repoFile } from '../../../lib/site/links';
 import { pageMeta } from '../../../lib/site/meta';
 import { SiteFooter } from '../_shell/footer';
 import { SiteNav } from '../_shell/nav';
-import { Block, PageHead, Scroll } from '../_shell/page';
+import { Block, PageHead } from '../_shell/page';
+import { Scroll } from '../_shell/scroll';
 
 const { field, phone, live } = NUMBERS;
 

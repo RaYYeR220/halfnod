@@ -6,7 +6,8 @@ import { pageMeta } from '../../../lib/site/meta';
 import { OPS, type MethodKey, type MethodNumbers, type Op } from '../../../lib/site/numbers';
 import { SiteFooter } from '../_shell/footer';
 import { SiteNav } from '../_shell/nav';
-import { Block, PageHead, Scroll } from '../_shell/page';
+import { Block, PageHead } from '../_shell/page';
+import { Scroll } from '../_shell/scroll';
 
 const { benchmark: b, tuning, pilot, live, hero } = NUMBERS;
 const m = b.methods;
@@ -468,7 +469,7 @@ export default function BenchPage() {
           title="Run it yourself"
           note={`Results of ${b.date}, code at ${b.code}. Model answers are cached, so a rerun from the cache gives the same file; from an empty cache the model may answer a little differently.`}
         >
-          <pre tabIndex={0} aria-label="Commands to rerun the benchmark">
+          <pre tabIndex={0} role="region" aria-label="Commands to rerun the benchmark">
             {`pnpm install
 python -I bench/py/extract.py --split ${b.split}
 pnpm -F bench run run --split ${b.split}

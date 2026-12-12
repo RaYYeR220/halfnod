@@ -27,12 +27,3 @@ export function Block({ id, title, note, children }: { id: string; title: string
     </section>
   );
 }
-
-/** A table that scrolls sideways on narrow screens, reachable by keyboard when it does. */
-export function Scroll({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="scroll" tabIndex={0} role="region" aria-label={label}>
-      {children}
-    </div>
-  );
-}
