@@ -1,0 +1,646 @@
+{
+  "benchmark": {
+    "split": "test_website",
+    "model": "openai-gpt-6-luna",
+    "code": "a371532",
+    "date": "2026-12-11",
+    "tasks": 142,
+    "steps": 1019,
+    "sites": 10,
+    "opCounts": {
+      "CLICK": 577,
+      "TYPE": 118,
+      "SELECT": 68
+    },
+    "methods": {
+      "linear": {
+        "mean": 324.1479,
+        "median": 264.5,
+        "timesFewer": 0.5748,
+        "presses": 29.5423,
+        "noisyLow": 361.0027,
+        "noisy": 478.5782,
+        "reachable": {
+          "mean": 289,
+          "timesFewer": 0.5231
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 48.5979,
+            "median": 29
+          },
+          "TYPE": {
+            "mean": 88.3814,
+            "median": 82
+          },
+          "SELECT": {
+            "mean": 37.7647,
+            "median": 24
+          }
+        },
+        "parts": {
+          "goal": 0,
+          "click": 230.8521,
+          "type": 74.3592,
+          "select": 18.9366
+        }
+      },
+      "rowcol": {
+        "mean": 186.3099,
+        "median": 160,
+        "timesFewer": 1,
+        "presses": 34.9155,
+        "noisyLow": 216.4117,
+        "noisy": 320.0814,
+        "reachable": {
+          "mean": 151.162,
+          "timesFewer": 1
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 19.1352,
+            "median": 12
+          },
+          "TYPE": {
+            "mean": 77.9068,
+            "median": 72.5
+          },
+          "SELECT": {
+            "mean": 18.1029,
+            "median": 14
+          }
+        },
+        "parts": {
+          "goal": 0,
+          "click": 111.1338,
+          "type": 65.6549,
+          "select": 9.5211
+        }
+      },
+      "pageCues": {
+        "mean": 127.0845,
+        "median": 113,
+        "timesFewer": 1.466,
+        "presses": 38.0423,
+        "noisyLow": 147.4341,
+        "noisy": 202.4169,
+        "reachable": {
+          "mean": 91.9366,
+          "timesFewer": 1.6442
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 6.4731,
+            "median": 6
+          },
+          "TYPE": {
+            "mean": 72.7966,
+            "median": 66
+          },
+          "SELECT": {
+            "mean": 10.7353,
+            "median": 9
+          }
+        },
+        "parts": {
+          "goal": 0,
+          "click": 59.6831,
+          "type": 61.4085,
+          "select": 5.993
+        }
+      },
+      "noGoal": {
+        "mean": 124.4155,
+        "median": 115.5,
+        "timesFewer": 1.4975,
+        "presses": 34.3239,
+        "noisyLow": 143.4961,
+        "noisy": 194.7445,
+        "reachable": {
+          "mean": 89.2676,
+          "timesFewer": 1.6934
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 5.7903,
+            "median": 5
+          },
+          "TYPE": {
+            "mean": 72.9661,
+            "median": 68
+          },
+          "SELECT": {
+            "mean": 10.6618,
+            "median": 10
+          }
+        },
+        "parts": {
+          "goal": 0,
+          "click": 56.9085,
+          "type": 61.5493,
+          "select": 5.9577
+        }
+      },
+      "spoken": {
+        "mean": 79,
+        "median": 64,
+        "timesFewer": 2.3584,
+        "presses": 22.3944,
+        "noisyLow": 90.7639,
+        "noisy": 122.3466,
+        "reachable": {
+          "mean": 43.8521,
+          "timesFewer": 3.4471
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 4.0659,
+            "median": 3
+          },
+          "TYPE": {
+            "mean": 27.0254,
+            "median": 24.5
+          },
+          "SELECT": {
+            "mean": 6,
+            "median": 4
+          }
+        },
+        "parts": {
+          "goal": 2,
+          "click": 49.9014,
+          "type": 23.3732,
+          "select": 3.7254
+        }
+      },
+      "full": {
+        "mean": 68.493,
+        "median": 56.5,
+        "timesFewer": 2.7201,
+        "presses": 18.0704,
+        "noisyLow": 78.7685,
+        "noisy": 106.6557,
+        "reachable": {
+          "mean": 33.3451,
+          "timesFewer": 4.5333
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 3.9931,
+            "median": 3
+          },
+          "TYPE": {
+            "mean": 16.7627,
+            "median": 4
+          },
+          "SELECT": {
+            "mean": 6.6618,
+            "median": 4
+          }
+        },
+        "parts": {
+          "goal": 0,
+          "click": 49.6056,
+          "type": 14.8451,
+          "select": 4.0423
+        }
+      },
+      "typed": {
+        "mean": 342.3169,
+        "median": 313.5,
+        "timesFewer": 0.5443,
+        "presses": 93.0704,
+        "noisyLow": 390.2794,
+        "noisy": 514.4221,
+        "reachable": {
+          "mean": 307.169,
+          "timesFewer": 0.4921
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 4.0659,
+            "median": 3
+          },
+          "TYPE": {
+            "mean": 27.0254,
+            "median": 24.5
+          },
+          "SELECT": {
+            "mean": 6,
+            "median": 4
+          }
+        },
+        "parts": {
+          "goal": 265.3169,
+          "click": 49.9014,
+          "type": 23.3732,
+          "select": 3.7254
+        }
+      },
+      "suggested": {
+        "mean": 130.9648,
+        "median": 116,
+        "timesFewer": 1.4226,
+        "presses": 38.507,
+        "noisyLow": 151.5174,
+        "noisy": 206.9883,
+        "reachable": {
+          "mean": 95.8169,
+          "timesFewer": 1.5776
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 6.5321,
+            "median": 6
+          },
+          "TYPE": {
+            "mean": 73.8559,
+            "median": 68
+          },
+          "SELECT": {
+            "mean": 11.5147,
+            "median": 11
+          }
+        },
+        "parts": {
+          "goal": 2.3873,
+          "click": 59.9225,
+          "type": 62.2887,
+          "select": 6.3662
+        }
+      },
+      "deckNoGoal": {
+        "mean": 134.6268,
+        "median": 124.5,
+        "timesFewer": 1.3839,
+        "presses": 36.162,
+        "noisyLow": 157.7083,
+        "noisy": 222.8983,
+        "reachable": {
+          "mean": 99.4789,
+          "timesFewer": 1.5195
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 7.6898,
+            "median": 9
+          },
+          "TYPE": {
+            "mean": 74.9576,
+            "median": 70.5
+          },
+          "SELECT": {
+            "mean": 12.4118,
+            "median": 12
+          }
+        },
+        "parts": {
+          "goal": 0,
+          "click": 64.6268,
+          "type": 63.2042,
+          "select": 6.7958
+        }
+      },
+      "deckSpoken": {
+        "mean": 80.9577,
+        "median": 64,
+        "timesFewer": 2.3013,
+        "presses": 21.8803,
+        "noisyLow": 94.0737,
+        "noisy": 130.5941,
+        "reachable": {
+          "mean": 45.8099,
+          "timesFewer": 3.2998
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 4.4055,
+            "median": 2
+          },
+          "TYPE": {
+            "mean": 28.2119,
+            "median": 27
+          },
+          "SELECT": {
+            "mean": 5.1471,
+            "median": 2
+          }
+        },
+        "parts": {
+          "goal": 2,
+          "click": 51.2817,
+          "type": 24.3592,
+          "select": 3.3169
+        }
+      },
+      "deckFull": {
+        "mean": 69.6549,
+        "median": 57,
+        "timesFewer": 2.6748,
+        "presses": 17.1549,
+        "noisyLow": 80.9583,
+        "noisy": 112.6367,
+        "reachable": {
+          "mean": 34.507,
+          "timesFewer": 4.3806
+        },
+        "perOp": {
+          "CLICK": {
+            "mean": 4.2444,
+            "median": 2
+          },
+          "TYPE": {
+            "mean": 17.3898,
+            "median": 3
+          },
+          "SELECT": {
+            "mean": 5.8676,
+            "median": 2
+          }
+        },
+        "parts": {
+          "goal": 0,
+          "click": 50.6268,
+          "type": 15.3662,
+          "select": 3.662
+        }
+      }
+    },
+    "unreachable": {
+      "steps": 256,
+      "share": 0.2512,
+      "tasks": 89,
+      "stepsPerTask": 35.1479
+    },
+    "noise": {
+      "low": 0.05,
+      "high": 0.15,
+      "undoSteps": 2
+    },
+    "goal": {
+      "spokenSteps": 2,
+      "typedSteps": 265.3169,
+      "typedPresses": 72.6761,
+      "words": 10.1761
+    },
+    "completionWords": 3,
+    "deckCards": 3,
+    "valueCardThreshold": 0.5,
+    "maxControls": 60
+  },
+  "tuning": {
+    "split": "test_task",
+    "tasks": 177,
+    "steps": 1339,
+    "methods": {
+      "linear": {
+        "mean": 349.8418,
+        "timesFewer": 0.523
+      },
+      "rowcol": {
+        "mean": 182.9661,
+        "timesFewer": 1
+      },
+      "pageCues": {
+        "mean": 127.5876,
+        "timesFewer": 1.434
+      },
+      "noGoal": {
+        "mean": 125.2203,
+        "timesFewer": 1.4612
+      },
+      "spoken": {
+        "mean": 78.5311,
+        "timesFewer": 2.3299
+      },
+      "full": {
+        "mean": 68.3446,
+        "timesFewer": 2.6771
+      },
+      "typed": {
+        "mean": 322.7119,
+        "timesFewer": 0.567
+      },
+      "suggested": {
+        "mean": 131.9266,
+        "timesFewer": 1.3869
+      },
+      "deckNoGoal": {
+        "mean": 136.887,
+        "timesFewer": 1.3366
+      },
+      "deckSpoken": {
+        "mean": 82.096,
+        "timesFewer": 2.2287
+      },
+      "deckFull": {
+        "mean": 70.9379,
+        "timesFewer": 2.5792
+      }
+    }
+  },
+  "hero": {
+    "taskId": "634c62b6-b86e-4537-86ff-211ee85f7090",
+    "task": "Reserve a table at highly rated restaurant in Paris for 2.",
+    "website": "tripadvisor",
+    "actions": 7,
+    "rowcol": 121,
+    "linear": 290,
+    "noGoal": 87,
+    "spoken": 32,
+    "full": 26
+  },
+  "pilot": {
+    "steps": 40,
+    "split": "test_task",
+    "chosen": "openai-gpt-6-luna",
+    "maxMedianMs": 2500,
+    "ranker": {
+      "r1": 0.3,
+      "r3": 0.575,
+      "treeSteps": 4.325
+    },
+    "models": [
+      {
+        "id": "qwen-4-35b-a3b",
+        "r1": 0.45,
+        "r3": 0.8,
+        "treeSteps": 3.275,
+        "parsed": 0.95,
+        "medianMs": 862.0061,
+        "usd": 0.004
+      },
+      {
+        "id": "openai-gpt-6-luna",
+        "r1": 0.5,
+        "r3": 0.8,
+        "treeSteps": 3.225,
+        "parsed": 1,
+        "medianMs": 1151.4904,
+        "usd": 0.0066
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "r1": 0.475,
+        "r3": 0.75,
+        "treeSteps": 3.5,
+        "parsed": 1,
+        "medianMs": 1264.1094,
+        "usd": 0.0104
+      },
+      {
+        "id": "gemini-3-5-flash-lite",
+        "r1": 0.525,
+        "r3": 0.825,
+        "treeSteps": 3.225,
+        "parsed": 1,
+        "medianMs": 1003.0992,
+        "usd": 0.0337
+      },
+      {
+        "id": "mistral-small-3-2-24b-instruct",
+        "r1": 0.45,
+        "r3": 0.65,
+        "treeSteps": 3.9,
+        "parsed": 1,
+        "medianMs": 3425.8014,
+        "usd": 0.0059
+      }
+    ]
+  },
+  "live": {
+    "label": "oracle presser on live sites, Dec 11/12",
+    "tasks": [
+      {
+        "id": "wikipedia",
+        "site": "en.wikipedia.org",
+        "task": "Open the English Wikipedia article on Kraków and go to its Climate section.",
+        "actions": 4,
+        "rowcol": {
+          "completed": true,
+          "steps": 64,
+          "presses": 22,
+          "seconds": 69.9
+        },
+        "halfnod": {
+          "completed": true,
+          "steps": 6,
+          "presses": 8,
+          "seconds": 11
+        },
+        "modelMedianMs": 968
+      },
+      {
+        "id": "timeanddate",
+        "site": "timeanddate.com",
+        "task": "Show tomorrow's hour-by-hour weather forecast for Kraków.",
+        "actions": 5,
+        "rowcol": {
+          "completed": true,
+          "steps": 99,
+          "presses": 30,
+          "seconds": 104.2
+        },
+        "halfnod": {
+          "completed": true,
+          "steps": 44,
+          "presses": 18,
+          "seconds": 51.4
+        },
+        "modelMedianMs": 1279
+      },
+      {
+        "id": "tmdb",
+        "site": "themoviedb.org",
+        "task": "Find the cast of the film Dune: Part Two and open the page of Timothée Chalamet.",
+        "actions": 5,
+        "rowcol": {
+          "completed": true,
+          "steps": 59,
+          "presses": 23,
+          "seconds": 67
+        },
+        "halfnod": {
+          "completed": true,
+          "steps": 26,
+          "presses": 10,
+          "seconds": 31.1
+        },
+        "modelMedianMs": 1903
+      },
+      {
+        "id": "bbcfood",
+        "site": "bbc.co.uk/food",
+        "task": "Find a vegetarian lasagne recipe on BBC Food.",
+        "actions": 5,
+        "rowcol": {
+          "completed": true,
+          "steps": 79,
+          "presses": 28,
+          "seconds": 85.8
+        },
+        "halfnod": {
+          "completed": true,
+          "steps": 39,
+          "presses": 18,
+          "seconds": 45.4
+        },
+        "modelMedianMs": 1517
+      },
+      {
+        "id": "pydocs",
+        "site": "docs.python.org",
+        "task": "Open the asyncio page of the Python 3.12 documentation.",
+        "actions": 4,
+        "rowcol": {
+          "completed": true,
+          "steps": 52,
+          "presses": 25,
+          "seconds": 57
+        },
+        "halfnod": {
+          "completed": true,
+          "steps": 26,
+          "presses": 18,
+          "seconds": 30.4
+        },
+        "modelMedianMs": 2161
+      },
+      {
+        "id": "arxiv",
+        "site": "arxiv.org",
+        "task": "Find the newest arXiv papers by Yann LeCun, sorted by submission date.",
+        "actions": 5,
+        "rowcol": {
+          "completed": true,
+          "steps": 50,
+          "presses": 24,
+          "seconds": 54.7
+        },
+        "halfnod": {
+          "completed": true,
+          "steps": 12,
+          "presses": 10,
+          "seconds": 17.4
+        },
+        "modelMedianMs": 1371
+      }
+    ],
+    "both": {
+      "tasks": 6,
+      "timesFewer": 2.634,
+      "rowcol": {
+        "steps": 403,
+        "presses": 152,
+        "seconds": 438.6
+      },
+      "halfnod": {
+        "steps": 153,
+        "presses": 82,
+        "seconds": 186.7
+      }
+    }
+  },
+  "field": null,
+  "phone": null
+}

@@ -1,8 +1,9 @@
 /**
  * Renders every number in the reviewer docs from the result files, so none of them is typed by hand.
  *
- *   pnpm docs          rewrites each <!-- numbers:NAME --> … <!-- /numbers:NAME --> block
- *   pnpm docs:check    exits 1 when a doc no longer matches the result files
+ *   pnpm docs          rewrites each <!-- numbers:NAME --> … <!-- /numbers:NAME --> block, and the
+ *                      website's numbers file (site-data.ts)
+ *   pnpm docs:check    exits 1 when a doc or the website's numbers no longer match the result files
  *   pnpm docs --list   prints every block name with its value and where it is read from
  *
  * Inputs: bench/results/v2/*.json (benchmark iteration 2), bench/results/*.json (iteration 1, the model
@@ -15,6 +16,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { syncSiteData } from './site-data';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = ['README.md', 'CLAIMS.md', 'CHALLENGE_CHECKLIST.md', 'ITERATIONS.md', 'JUDGES.md', 'MOCKS.md'];
@@ -677,12 +679,14 @@ for (const { file, before } of docs) {
   }
 }
 
+if (!syncSiteData(check)) stale++;
+
 const missing = DOCS.filter((f) => !existsSync(join(ROOT, f)));
 if (missing.length) console.warn(`not found, skipped: ${missing.join(', ')}`);
 if (check) {
   if (stale) {
-    console.error(`${stale} doc(s) out of date: run pnpm run docs`);
+    console.error(`${stale} file(s) out of date: run pnpm run docs`);
     process.exit(1);
   }
-  console.log(`docs match the result files (${usedNames.size} blocks in ${docs.length} docs)`);
+  console.log(`docs and site numbers match the result files (${usedNames.size} blocks in ${docs.length} docs)`);
 }
