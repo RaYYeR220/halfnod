@@ -1,0 +1,288 @@
+/* /bench, /field, /privacy: the reading pages of the site. Tables live here, not on the landing. */
+.site {
+  .nav-page {
+    position: relative;
+    border-bottom: 1px solid var(--hair);
+  }
+  .page-head {
+    padding: clamp(56px, 7vw, 104px) 0 clamp(40px, 5vw, 72px);
+  }
+  .page-head h1 {
+    font-size: clamp(44px, 5.6vw, 92px);
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    max-width: 12em;
+  }
+  .page-head .lede {
+    margin-top: 28px;
+    max-width: 40em;
+  }
+  .page-head .pending {
+    margin-bottom: 22px;
+  }
+  .block {
+    padding: clamp(48px, 5.5vw, 80px) 0;
+    border-top: 1px solid var(--hair);
+  }
+  .block > .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 32px clamp(40px, 5vw, 80px);
+    align-items: start;
+  }
+  .block h2 {
+    font-size: clamp(28px, 2.6vw, 42px);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+  .block h3 {
+    font: 600 17px/1.35 var(--body);
+    letter-spacing: 0;
+    margin-top: 32px;
+  }
+  .aside p {
+    margin-top: 16px;
+    font-size: 15.5px;
+    color: var(--ink-2);
+    max-width: 30em;
+  }
+  .prose {
+    color: var(--ink-2);
+    max-width: 44em;
+  }
+  .prose > * + * {
+    margin-top: 14px;
+  }
+  .prose > h3 {
+    margin-top: 34px;
+    color: var(--ink);
+  }
+  .prose > h3:first-child {
+    margin-top: 0;
+  }
+  .prose b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .prose ul,
+  .prose ol {
+    margin-bottom: 0;
+    padding-left: 1.2em;
+  }
+  .prose > :first-child {
+    margin-top: 0;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .block a:not(.btn),
+  .page-head a:not(.btn) {
+    text-underline-offset: 0.2em;
+    text-decoration-color: var(--line);
+  }
+  .block a:not(.btn):hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* tables */
+  .scroll {
+    overflow-x: auto;
+  }
+  .scroll + .scroll,
+  .scroll + .fine,
+  .fine + .scroll {
+    margin-top: 20px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  caption {
+    text-align: left;
+    padding-bottom: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  th,
+  td {
+    padding: 13px 18px 13px 0;
+    border-bottom: 1px solid var(--hair);
+    text-align: left;
+    vertical-align: baseline;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+  }
+  thead th {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom-color: var(--hair-2);
+    vertical-align: bottom;
+  }
+  tbody th {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  tbody th small,
+  td small {
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .n {
+    text-align: right;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  td.n + td:not(.n),
+  th.n + th:not(.n) {
+    padding-left: 24px;
+  }
+  thead .n {
+    font-family: var(--body);
+    letter-spacing: 0;
+    color: var(--muted);
+    white-space: normal;
+  }
+  /* the row a claim rests on: the highlight, as on the landing */
+  tr.is-claim th,
+  tr.is-claim td {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  tr.is-claim th::before {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 11px;
+    margin-right: 10px;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  tr.is-total th,
+  tr.is-total td {
+    border-bottom: 0;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .fine {
+    margin-top: 16px;
+    font-size: 13.5px;
+    color: var(--muted);
+    max-width: 52em;
+  }
+  .fine code,
+  .prose code,
+  .files code {
+    font: 400 0.92em var(--mono);
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0;
+    padding: 20px 22px;
+    overflow-x: auto;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-md);
+    background: var(--deep);
+    color: var(--ink-2);
+    font: 400 13.5px/1.7 var(--mono);
+  }
+
+  /* a number with its length: one scale for the whole table */
+  .len {
+    display: block;
+    height: 6px;
+    margin: 8px 0 0 auto;
+    width: max(2px, var(--x) * 100%);
+    border-radius: 3px;
+    background: var(--ink-2);
+  }
+  td.has-len {
+    width: 22%;
+    min-width: 92px;
+  }
+
+  /* files and facts */
+  .files {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--hair);
+  }
+  .files li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--hair);
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .files a {
+    display: inline-block;
+    padding: 4px 0;
+    color: var(--ink);
+  }
+  .facts-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0;
+    margin: 0;
+    border-top: 1px solid var(--hair);
+  }
+  .facts-row > div {
+    padding: 20px 20px 24px 0;
+  }
+  .facts-row dt {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .facts-row dd {
+    margin: 10px 0 0;
+    font: 500 clamp(30px, 2.8vw, 42px)/1 var(--display);
+    letter-spacing: -0.035em;
+  }
+  .facts-row dd.is-empty {
+    color: var(--muted);
+  }
+  .facts-row dd small {
+    margin-left: 5px;
+    font: 500 15px var(--body);
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .facts-row dd + dd {
+    margin-top: 8px;
+    font: 400 14px/1.4 var(--body);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+  .block .honest {
+    margin-top: 0;
+  }
+
+  @media (max-width: 1079px) {
+    .block > .wrap {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 759px) {
+    .honest {
+      padding: 22px 20px;
+    }
+    th,
+    td {
+      padding-right: 14px;
+    }
+    tbody th {
+      min-width: 8.5em;
+    }
+  }
+}
