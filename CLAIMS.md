@@ -40,7 +40,7 @@ Benchmark numbers are from Multimodal-Mind2Web `test_website` (<!-- numbers:web-
 | V1 | The phone switch page is live: pairing by QR code, one big Press button, "Say what you want". It needs a pairing code from the extension or the latency page. | <https://halfnod.vercel.app/switch> |
 | V2 | The phone latency check is live and needs no install: pair a phone, press when the box lights up, read the lag, round trip and reaction time. | <https://halfnod.vercel.app/switch/latency> |
 | V3 | The ranking API is live. It refuses browser origins other than Chrome extensions and the site itself, checks every field, and answers 400 to a malformed body without calling the model. | `POST https://halfnod.vercel.app/api/rank` (example in [JUDGES.md](JUDGES.md)) |
-| V4 | The extension build used for the field sessions is downloadable. | <https://github.com/RaYYeR220/halfnod/releases/tag/v0.1.0-field> |
+| V4 | The extension build is downloadable. | <https://github.com/RaYYeR220/halfnod/releases/latest> |
 | V5 | The playground is live and needs no install: real Mind2Web tasks on their real pages, with you as the switch, in Halfnod or row-column mode. | <https://halfnod.vercel.app/play> |
 
 ## MEASURED-ONCE
@@ -50,8 +50,8 @@ Benchmark numbers are from Multimodal-Mind2Web `test_website` (<!-- numbers:web-
 | M1 | On <!-- numbers:live-tasks -->6<!-- /numbers:live-tasks --> live websites with an oracle presser, the shipped extension took <!-- numbers:live-hn-steps -->153<!-- /numbers:live-hn-steps --> steps against <!-- numbers:live-rc-steps -->403<!-- /numbers:live-rc-steps --> for row-column scanning (<!-- numbers:live-x -->2.63×<!-- /numbers:live-x --> fewer), <!-- numbers:live-hn-presses -->82<!-- /numbers:live-hn-presses --> presses against <!-- numbers:live-rc-presses -->152<!-- /numbers:live-rc-presses -->, <!-- numbers:live-hn-s -->187<!-- /numbers:live-hn-s --> s against <!-- numbers:live-rc-s -->439<!-- /numbers:live-rc-s --> s. One run per mode. | [`field/live-bench.json`](field/live-bench.json), [`live-bench.md`](field/live-bench.md) | `pnpm -F extension bench:live` |
 | M2 | On those runs the production ranking API answered with per-task medians of <!-- numbers:live-model-s -->1.0–2.2<!-- /numbers:live-model-s --> s. | same, `runs.halfnod.ai` | same |
 | M3 | In the benchmark, model calls had per-run medians of <!-- numbers:bench-median-s-v2 -->1.2–1.3<!-- /numbers:bench-median-s-v2 --> s per call. | v2 files, `llm.*.medianMs` | as R1 (from an empty cache) |
-| M4 | Field sessions, one participant (the builder, not a switch user): <!-- numbers:field-sessions-status -->pending — field sessions scheduled for Dec 12<!-- /numbers:field-sessions-status -->. | `field/sessions/`, [`field/PROTOCOL.md`](field/PROTOCOL.md) | the protocol |
-| M5 | Phone switch latency on a real phone: <!-- numbers:phone-latency-status -->pending — field sessions scheduled for Dec 12<!-- /numbers:phone-latency-status -->. | `field/sessions/` (latency file from [/switch/latency](https://halfnod.vercel.app/switch/latency)) | the protocol, step 5 |
+| M4 | Sessions with people: <!-- numbers:field-sessions-status -->not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites)<!-- /numbers:field-sessions-status -->. | `field/sessions/`, [`field/PROTOCOL.md`](field/PROTOCOL.md) | the protocol |
+| M5 | Phone switch latency on a real phone: <!-- numbers:phone-latency-status -->not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites)<!-- /numbers:phone-latency-status -->. | `field/sessions/` (latency file from [/switch/latency](https://halfnod.vercel.app/switch/latency)) | the protocol, step 5 |
 
 ## MODELED
 
@@ -93,7 +93,7 @@ Every inline number used in the docs, its current value and the file and JSON pa
 | `bench-median-s-v2` | 1.2–1.3 | `llm.{nogoal,pickgoal,saygoal,fullgoal}.medianMs` in both iteration 2 files |
 | `completion-k` | 3 | `bench/results/v2/test_website.json` → `config.shortGoal.completionK` |
 | `deck-k` | 3 | `bench/results/v2/test_website.json` → `config.deckK` |
-| `field-sessions-status` | pending — field sessions scheduled for Dec 12 | no session files in `field/sessions/` |
+| `field-sessions-status` | not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites) | no session files in `field/sessions/` |
 | `full-web` | 68.5 | `bench/results/v2/test_website.json` → `methods.halfnod_tree_fullgoal.perTask.all.mean` |
 | `full-x-web` | 2.72× | `bench/results/v2/test_website.json` → `methods.halfnod_tree_fullgoal.vsRowcol.all.ratioOfMeans` |
 | `gate-sweep-voice-web` | 80.4–81.2 | `bench/results/v2/test_website.json` → `gate.sweep.saygoal_voice["always:*"].mean` over τ 0.20–0.60 |
@@ -128,7 +128,7 @@ Every inline number used in the docs, its current value and the file and JSON pa
 | `noise-undo` | 2 | `bench/results/v2/test_website.json` → `config.noise.default.undo` |
 | `paid-v2` | $0.38 | `bench/results/v2/test_website.json` → `spend.iterationUsd` |
 | `per-action-claim` | a click 19.1 → 4.1, typing a value 77.9 → 27.0, choosing from a list 18.1 → 6.0 steps (row-column → Halfnod) | `bench/results/v2/test_website.json` → `methods.{rowcol,halfnod_tree_saygoal_voice}.perOp.<op>.reachable.mean` |
-| `phone-latency-status` | pending — field sessions scheduled for Dec 12 | no phone latency files in `field/sessions/` |
+| `phone-latency-status` | not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites) | no phone latency files in `field/sessions/` |
 | `pilot-feature-steps` | 4.325 | `bench/results/pilot.json` → `feature.mean_tree_steps` |
 | `pilot-gemini-cost-x` | 5.1× | `bench/results/pilot.json` → `models["gemini-3-5-flash-lite"].usd` ÷ `models["openai-gpt-6-luna"].usd` |
 | `pilot-gemini-steps` | 3.225 | `bench/results/pilot.json` → `models["gemini-3-5-flash-lite"].mean_tree_steps` |

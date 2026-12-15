@@ -157,18 +157,18 @@ Source: `field/live-bench.json` (oracle presser on live sites, Dec 11/12) → `t
 
 Over the <!-- numbers:live-tasks -->6<!-- /numbers:live-tasks --> tasks: <!-- numbers:live-rc-steps -->403<!-- /numbers:live-rc-steps --> steps against <!-- numbers:live-hn-steps -->153<!-- /numbers:live-hn-steps --> (<!-- numbers:live-x -->2.63×<!-- /numbers:live-x --> fewer), <!-- numbers:live-rc-presses -->152<!-- /numbers:live-rc-presses --> presses against <!-- numbers:live-hn-presses -->82<!-- /numbers:live-hn-presses -->. Model answers from the production API had per-task medians of <!-- numbers:live-model-s -->1.0–2.2<!-- /numbers:live-model-s --> s. One run per mode on pages that change: read single tasks with care (see [field/live-bench.md](field/live-bench.md)).
 
-### Field sessions
+### Sessions with people
 
-One participant, the builder (not a switch user), the same tasks as the live-site runs, each done with row-column scanning and with Halfnod, the phone as the only switch. Protocol: [field/PROTOCOL.md](field/PROTOCOL.md).
+Not run yet. The protocol for the first sessions (the same six tasks, each done with row-column scanning and with Halfnod, the phone as the only switch, the scan speed set by the timing check) is ready: [field/PROTOCOL.md](field/PROTOCOL.md).
 
 <!-- numbers:field-sessions -->
-pending — field sessions scheduled for Dec 12
+not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites)
 <!-- /numbers:field-sessions -->
 
 Phone switch latency on a real phone ([/switch/latency](https://halfnod.vercel.app/switch/latency)):
 
 <!-- numbers:phone-latency -->
-pending — field sessions scheduled for Dec 12
+not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites)
 <!-- /numbers:phone-latency -->
 
 ## What we threw away because of the numbers
@@ -205,7 +205,8 @@ The code: [`apps/extension/src/shared/predict.ts`](apps/extension/src/shared/pre
 - **No TURN relay.** If the phone and the computer cannot reach each other directly, the phone switch does not connect. The keyboard and USB switches still work.
 - **Chrome only** (desktop). The phone page is built for Chrome on Android and Safari on iPhone; neither has been tried by a switch user yet.
 - **Scores depend on a hosted model.** Rankings come partly from a third-party model through Venice; its answers can change, fail or be refused, and then Halfnod falls back to the local ranker. The API has a daily spend cap; when it is reached, predictions are local until midnight UTC.
-- **No phone latency number yet.** The press-time correction is tested end to end with a simulated late press, but the real lag on a real phone is measured during the field sessions.
+- **No phone latency number yet.** The press-time correction is tested end to end with a simulated late press and a real WebRTC link between two browsers, but the lag of a real phone over Wi-Fi has not been measured.
+- **No sessions with people yet.** Every result here comes from a simulated or scripted presser; nobody who uses a switch has tried Halfnod.
 - **Not a medical device**, and not a replacement for an assessment by an AAC or occupational therapy professional.
 - **Mind2Web is snapshots.** Pages in the benchmark are recorded, not live; the live-site runs cover <!-- numbers:live-tasks -->6<!-- /numbers:live-tasks --> sites, one run per mode.
 

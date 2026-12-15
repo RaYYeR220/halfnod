@@ -40,7 +40,7 @@ The core feature: a single press does what used to take many, on any website, wi
 | Per action | <!-- numbers:per-action-claim -->a click 19.1 → 4.1, typing a value 77.9 → 27.0, choosing from a list 18.1 → 6.0 steps (row-column → Halfnod)<!-- /numbers:per-action-claim --> | REPRODUCIBLE |
 | With mistimed presses (probability <!-- numbers:noise-e -->0.15<!-- /numbers:noise-e -->) | <!-- numbers:voice-noisy-web -->122.3<!-- /numbers:voice-noisy-web --> against <!-- numbers:rc-noisy-web -->320.1<!-- /numbers:rc-noisy-web --> steps per task | MODELED |
 | Live websites, oracle presser | <!-- numbers:live-hn-s -->187<!-- /numbers:live-hn-s --> s against <!-- numbers:live-rc-s -->439<!-- /numbers:live-rc-s --> s over <!-- numbers:live-tasks -->6<!-- /numbers:live-tasks --> tasks | MEASURED-ONCE |
-| Field session with the phone as the only switch | <!-- numbers:field-sessions-status -->pending — field sessions scheduled for Dec 12<!-- /numbers:field-sessions-status --> | MEASURED-ONCE |
+| Sessions with people (phone as the only switch) | <!-- numbers:field-sessions-status -->not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites)<!-- /numbers:field-sessions-status --> | MEASURED-ONCE |
 
 What serves users beyond speed:
 

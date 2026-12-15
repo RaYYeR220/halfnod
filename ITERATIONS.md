@@ -78,4 +78,4 @@ A privacy review after these runs found the page's host going out with each rank
 
 ## Next
 
-The first field session, one participant (the builder) on the same tasks with the phone as the only switch: <!-- numbers:field-sessions-status -->pending — field sessions scheduled for Dec 12<!-- /numbers:field-sessions-status -->. After that, sessions with switch users.
+Sessions with people, starting with switch users on their own setups and tasks, with the protocol in [field/PROTOCOL.md](field/PROTOCOL.md): <!-- numbers:field-sessions-status -->not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites)<!-- /numbers:field-sessions-status -->.

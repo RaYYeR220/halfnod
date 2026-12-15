@@ -12,7 +12,7 @@ const { field, phone, live } = NUMBERS;
 
 export const metadata = pageMeta('/field', {
   title: 'Field notes',
-  description: 'Halfnod on live websites with a real phone as the only switch: the protocol, every run and the phone switch latency. A pilot by the builder, n = 1.',
+  description: 'The protocol for sessions with people, with a real phone as the only switch. No sessions have been run yet; results will be logged here.',
 });
 
 const day = (iso: string | null): string =>
@@ -153,19 +153,21 @@ export default function FieldPage() {
     <>
       <SiteNav current="/field" />
       <main id="main">
-        <PageHead title="Field notes." tag={field ? 'Pilot, n = 1' : 'Results pending'}>
-          Halfnod on live websites, with a real phone as the only switch. One participant so far, the builder.{' '}
-          {field ? 'Every number below comes from the session log.' : 'The sessions have not been logged yet; the numbers land here as they are.'}
+        <PageHead title="Field notes." tag={field ? 'Pilot, n = 1' : 'No sessions with people yet'}>
+          {field
+            ? 'Halfnod on live websites, with a real phone as the only switch. One participant so far, the builder. Every number below comes from the session log.'
+            : 'Halfnod has run on live websites with a script pressing through the real extension (numbers on the benchmark page). Sessions with people have not been run yet; this page lays out the protocol they will follow, and the numbers will land here as they are logged.'}
         </PageHead>
 
         <Block id="honest" title="What this is">
           <div className="prose">
             <p>
-              <b>A pilot with n = 1, and the builder is not a switch user.</b> These sessions check that Halfnod works on real websites outside the
-              benchmark, with a real hand, a real phone and real waiting.
+              <b>No sessions with people have been run yet.</b> So far Halfnod has been measured on the Mind2Web benchmark with a simulated presser,
+              and on six live websites with a script pressing through the real extension.
             </p>
             <p>
-              They are not evidence of how much it helps the people it is for. That needs switch users, their own setups and their own tasks.
+              Neither says how much it helps the people it is for. That needs switch users, their own setups and their own tasks: the protocol below
+              is how those sessions will run, and their numbers will be logged here as they are.
             </p>
           </div>
         </Block>

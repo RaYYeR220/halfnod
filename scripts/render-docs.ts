@@ -21,7 +21,7 @@ import { syncSiteData } from './site-data';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = ['README.md', 'CLAIMS.md', 'CHALLENGE_CHECKLIST.md', 'ITERATIONS.md', 'JUDGES.md', 'MOCKS.md'];
 const SESSIONS_DIR = 'field/sessions';
-const PENDING = 'pending — field sessions scheduled for Dec 12';
+const PENDING = 'not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites)';
 
 // ---------------------------------------------------------------------------
 // Loading and reading values

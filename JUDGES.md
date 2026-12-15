@@ -52,7 +52,7 @@ It answers with an order, probabilities, values to type (here "Arizona" for the 
 
 **Live sites.** [field/live-bench.md](field/live-bench.md): <!-- numbers:live-tasks -->6<!-- /numbers:live-tasks --> public websites, an oracle presser, <!-- numbers:live-rc-steps -->403<!-- /numbers:live-rc-steps --> steps with row-column scanning against <!-- numbers:live-hn-steps -->153<!-- /numbers:live-hn-steps --> with Halfnod.
 
-**Field sessions.** Protocol: [field/PROTOCOL.md](field/PROTOCOL.md). Results: <!-- numbers:field-sessions-status -->pending — field sessions scheduled for Dec 12<!-- /numbers:field-sessions-status -->.
+**Sessions with people.** Protocol: [field/PROTOCOL.md](field/PROTOCOL.md). Results: <!-- numbers:field-sessions-status -->not run yet: no sessions with people so far (live websites were run with a scripted presser, see Live websites)<!-- /numbers:field-sessions-status -->.
 
 ## What we do not claim
 
